@@ -28,6 +28,35 @@
     .ov .t b { color: #ff7a2f; }
     .ov p { color: #8b8b93; font-size: 14px; line-height: 1.4; margin: 0 0 18px; }
     .ov #gbtn { display: flex; justify-content: center; min-height: 44px; }
+    /* The camera runs here, not inside the app: iPhones only allow a live camera on this page. */
+    #camera { position: fixed; inset: 0; z-index: 20; background: #000; color: #fff; display: flex; flex-direction: column; font-family: -apple-system, system-ui, sans-serif;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+    #camera[hidden] { display: none; }
+    #camera .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; gap: 8px; }
+    #camera .bar b { font-size: 16px; }
+    #camera .pill { height: 36px; min-width: 36px; padding: 0 12px; border-radius: 18px; background: rgba(255, 255, 255, .14); color: #fff; border: 0;
+      font: 600 14px -apple-system, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    #camera .pill svg { width: 18px; height: 18px; }
+    #camera .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 10px; }
+    #camera .box { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: #111; }
+    #camera video, #camera .ghost, #camera svg.guide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #camera video.mirror { transform: scaleX(-1); }
+    #camera .ghost { opacity: .32; pointer-events: none; }
+    #camera .ghost[hidden] { display: none; }
+    #camera svg.guide { pointer-events: none; }
+    #camera .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 130px; font-weight: 800; text-shadow: 0 4px 30px rgba(0, 0, 0, .6); pointer-events: none; }
+    #camera .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .4s; }
+    #camera .tip { color: rgba(255, 255, 255, .75); font-size: 13px; text-align: center; padding: 10px 24px 0; min-height: 34px; line-height: 1.35; }
+    #camera .ctl { display: flex; align-items: center; justify-content: space-between; padding: 8px 26px 20px; }
+    #camera .side { width: 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; background: none; border: 0; color: #fff; padding: 0; }
+    #camera .side i { width: 50px; height: 50px; border-radius: 25px; background: rgba(255, 255, 255, .14); display: grid; place-items: center; }
+    #camera .side i svg { width: 22px; height: 22px; }
+    #camera .side.on i { background: rgba(255, 122, 47, .2); color: #ff7a2f; }
+    #camera .side[hidden] { visibility: hidden; display: flex; }
+    #camera .shutter { width: 78px; height: 78px; border-radius: 39px; border: 4px solid #fff; background: none; display: grid; place-items: center; padding: 0; }
+    #camera .shutter i { width: 62px; height: 62px; border-radius: 31px; background: #fff; transition: transform .1s; }
+    #camera .shutter:active i { transform: scale(.9); }
+    #camera .shutter.counting i { background: #ff7a2f; }
     .ov button { margin-top: 12px; background: none; border: 0; color: #ff7a2f; font: 600 15px -apple-system, system-ui, sans-serif; padding: 8px; }
   </style>
   <script src="https://accounts.google.com/gsi/client" async></script>
@@ -37,6 +66,25 @@
        and does the Google sign-in, which can't happen inside an Apps Script page. -->
   <iframe id="app" title="6 for 6" allow="camera; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay"></iframe>
   <div id="safe"></div>
+  <div id="camera" hidden>
+    <div class="bar">
+      <button class="pill" id="cClose" aria-label="Close">✕</button><b id="cTitle">Progress photo</b>
+      <span style="display:flex;gap:8px"><button class="pill" id="cUpload">Upload</button>
+        <button class="pill" id="cFlip" aria-label="Flip camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2"/></svg></button></span>
+    </div>
+    <div class="stage"><div class="box">
+      <video id="cVideo" playsinline muted autoplay class="mirror"></video>
+      <img class="ghost" id="cGhost" alt="" hidden>
+      <svg class="guide" id="cGuide" viewBox="0 0 300 400" preserveAspectRatio="none"></svg>
+      <div class="count" id="cCount"></div><div class="flash" id="cFlash"></div>
+    </div></div>
+    <div class="tip" id="cTip">Prop the phone up at chest height. Head in the circle, shoulders and hips on the lines.</div>
+    <div class="ctl">
+      <button class="side" id="cDelay"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M9.5 2.5h5"/></svg></i><span id="cDelayL">3s</span></button>
+      <button class="shutter" id="cShoot" aria-label="Take photo"><i></i></button>
+      <button class="side" id="cGhostBtn"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="11" height="14" rx="2" opacity=".5"/><rect x="10" y="5" width="11" height="14" rx="2"/></svg></i>Ghost</button>
+    </div>
+  </div>
   <div class="ov" id="signin" hidden>
     <div class="card">
       <div class="t">6 for <b>6</b></div>
@@ -94,8 +142,88 @@
       if (d.type === 'six-hello') app.postMessage({ type: 'six-wrapper', safe: safe(), session: keep.get('six_session') }, appOrigin);
       if (d.type === 'six-keep') keep.set('six_session', d.session || '');
       if (d.type === 'six-signin' && d.clientId) openSignIn(d.clientId);
+      if (d.type === 'six-camera') openCamera(d);
       if (d.type === 'six-signout') { keep.set('six_session', ''); whenGoogle(function () { google.accounts.id.disableAutoSelect(); }); }
     });
+
+    // ---------------------------------------------------------------- the camera
+    // The app asks for it with the pose guide and yesterday's photo (the ghost). This page shows
+    // the live camera with a self timer, then sends the photo (600x800, cropped like the guide) back.
+    var C = { stream: null, facing: 'user', delay: +(keep.get('six_cam_delay') || 10), ghost: keep.get('six_cam_ghost') !== 'off', counting: 0, ac: null };
+    var $c = function (id) { return document.getElementById(id); };
+    function camSay(type, extra) { if (app) { var m = extra || {}; m.type = type; app.postMessage(m, appOrigin); } }
+    function camLabels() {
+      $c('cDelayL').textContent = C.delay ? C.delay + 's timer' : 'No timer';
+      $c('cDelay').classList.toggle('on', !!C.delay);
+      $c('cGhostBtn').classList.toggle('on', C.ghost);
+      $c('cGhost').hidden = !(C.ghost && $c('cGhost').dataset.has);
+    }
+    function openCamera(d) {
+      $c('cGuide').innerHTML = String(d.guide || '');
+      $c('cTitle').textContent = String(d.title || 'Progress photo');
+      var g = $c('cGhost');
+      g.dataset.has = d.ghost ? '1' : '';
+      if (d.ghost) g.src = String(d.ghost);
+      $c('cGhostBtn').hidden = !d.ghost;
+      $c('cCount').textContent = '';
+      $c('camera').hidden = false;
+      camLabels();
+      startStream();
+    }
+    function startStream() {
+      stopStream();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFailed();
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: C.facing, width: { ideal: 1440 }, height: { ideal: 1920 } }, audio: false }).then(function (st) {
+        if ($c('camera').hidden) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        C.stream = st;
+        var v = $c('cVideo'); v.srcObject = st; v.classList.toggle('mirror', C.facing === 'user');
+        v.play().catch(function () { });
+      }, camFailed);
+    }
+    function camFailed() { closeCam(); camSay('six-camera-failed'); }
+    function stopStream() { if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } }
+    function closeCam() { clearTimeout(C.counting); C.counting = 0; $c('cShoot').classList.remove('counting'); stopStream(); $c('camera').hidden = true; }
+    function beep(f, len) {
+      try {
+        C.ac = C.ac || new (window.AudioContext || window.webkitAudioContext)();
+        var o = C.ac.createOscillator(), gn = C.ac.createGain(), t = C.ac.currentTime;
+        o.frequency.value = f; gn.gain.setValueAtTime(.15, t); gn.gain.exponentialRampToValueAtTime(.0001, t + len);
+        o.connect(gn); gn.connect(C.ac.destination); o.start(t); o.stop(t + len + .05);
+      } catch (e) { }
+    }
+    function shoot() {
+      if (C.counting) { clearTimeout(C.counting); C.counting = 0; $c('cCount').textContent = ''; $c('cShoot').classList.remove('counting'); return; }   // tap again to cancel
+      beep(1, .01);   // wakes up sound on iPhone while we have a tap
+      var n = C.delay;
+      if (!n) return snap();
+      $c('cShoot').classList.add('counting');
+      (function tick() {
+        if ($c('camera').hidden) return;
+        if (n <= 0) { C.counting = 0; $c('cCount').textContent = ''; $c('cShoot').classList.remove('counting'); snap(); return; }
+        $c('cCount').textContent = n; beep(n <= 3 ? 1000 : 700, .12); n--;
+        C.counting = setTimeout(tick, 1000);
+      })();
+    }
+    function snap() {
+      var v = $c('cVideo');
+      if (!v.videoWidth) return;
+      var cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
+      var x = cv.getContext('2d'), vw = v.videoWidth, vh = v.videoHeight, r = Math.max(600 / vw, 800 / vh);
+      if (C.facing === 'user') { x.translate(600, 0); x.scale(-1, 1); }
+      x.drawImage(v, (600 - vw * r) / 2, (800 - vh * r) / 2, vw * r, vh * r);
+      var f = $c('cFlash'); f.style.transition = 'none'; f.style.opacity = '1';
+      setTimeout(function () { f.style.transition = ''; f.style.opacity = '0'; }, 30);
+      beep(1500, .06);
+      var data = cv.toDataURL('image/jpeg', .9);
+      setTimeout(function () { closeCam(); camSay('six-photo', { data: data }); }, 250);
+    }
+    $c('cShoot').onclick = shoot;
+    $c('cClose').onclick = function () { closeCam(); camSay('six-camera-closed'); };
+    $c('cUpload').onclick = function () { closeCam(); camSay('six-camera-upload'); };
+    $c('cFlip').onclick = function () { C.facing = C.facing === 'user' ? 'environment' : 'user'; startStream(); };
+    $c('cDelay').onclick = function () { C.delay = C.delay === 10 ? 3 : C.delay === 3 ? 0 : 10; keep.set('six_cam_delay', String(C.delay || 'off')); camLabels(); };
+    $c('cGhostBtn').onclick = function () { C.ghost = !C.ghost; keep.set('six_cam_ghost', C.ghost ? 'on' : 'off'); camLabels(); };
+    if (keep.get('six_cam_delay') === 'off') C.delay = 0;
   </script>
 </body>
 </html>
