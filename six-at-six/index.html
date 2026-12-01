@@ -40,6 +40,9 @@
     #camera .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 10px; }
     #camera .box { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: #111; }
     #camera video, #camera .ghost, #camera svg.guide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #camera video { object-fit: contain; background: #000; }   /* show everything the camera sees */
+    #camera .zoom { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: 60%; accent-color: #ff7a2f; }
+    #camera .zoom[hidden] { display: none; }
     #camera video.mirror { transform: scaleX(-1); }
     #camera .ghost { opacity: .32; pointer-events: none; }
     #camera .ghost[hidden] { display: none; }
@@ -77,8 +80,9 @@
       <img class="ghost" id="cGhost" alt="" hidden>
       <svg class="guide" id="cGuide" viewBox="0 0 300 400" preserveAspectRatio="none"></svg>
       <div class="count" id="cCount"></div><div class="flash" id="cFlash"></div>
+      <input type="range" class="zoom" id="cZoom" hidden aria-label="Zoom">
     </div></div>
-    <div class="tip" id="cTip">Prop the phone up at chest height. Head in the circle, shoulders and hips on the lines.</div>
+    <div class="tip" id="cTip">Prop the phone up at chest height. Head in the circle, shoulders and hips on the lines. You can fine-tune it after.</div>
     <div class="ctl">
       <button class="side" id="cDelay"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M9.5 2.5h5"/></svg></i><span id="cDelayL">3s</span></button>
       <button class="shutter" id="cShoot" aria-label="Take photo"><i></i></button>
@@ -173,12 +177,27 @@
     function startStream() {
       stopStream();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFailed();
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: C.facing, width: { ideal: 1440 }, height: { ideal: 1920 } }, audio: false }).then(function (st) {
+      // Ask for the camera's normal 4:3 shape. (Asking for a tall shape made iPhones crop it, which looked zoomed in.)
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: C.facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (st) {
         if ($c('camera').hidden) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
         C.stream = st;
+        zoomOut(st);
         var v = $c('cVideo'); v.srcObject = st; v.classList.toggle('mirror', C.facing === 'user');
         v.play().catch(function () { });
       }, camFailed);
+    }
+    // If the camera can zoom, start as wide as it goes and show a zoom slider.
+    function zoomOut(st) {
+      var tr = st.getVideoTracks()[0], z = $c('cZoom');
+      z.hidden = true;
+      try {
+        var cap = tr.getCapabilities ? tr.getCapabilities() : {};
+        if (cap.zoom && cap.zoom.max > cap.zoom.min) {
+          tr.applyConstraints({ advanced: [{ zoom: cap.zoom.min }] }).catch(function () { });
+          z.min = cap.zoom.min; z.max = Math.min(cap.zoom.max, cap.zoom.min * 4); z.step = cap.zoom.step || .1; z.value = cap.zoom.min; z.hidden = false;
+          z.oninput = function () { tr.applyConstraints({ advanced: [{ zoom: +z.value }] }).catch(function () { }); };
+        }
+      } catch (e) { }
     }
     function camFailed() { closeCam(); camSay('six-camera-failed'); }
     function stopStream() { if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } }
@@ -207,10 +226,12 @@
     function snap() {
       var v = $c('cVideo');
       if (!v.videoWidth) return;
-      var cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
-      var x = cv.getContext('2d'), vw = v.videoWidth, vh = v.videoHeight, r = Math.max(600 / vw, 800 / vh);
-      if (C.facing === 'user') { x.translate(600, 0); x.scale(-1, 1); }
-      x.drawImage(v, (600 - vw * r) / 2, (800 - vh * r) / 2, vw * r, vh * r);
+      // the whole frame: the app lets you pinch and drag it into place next
+      var vw = v.videoWidth, vh = v.videoHeight, k = Math.min(1, 1600 / Math.max(vw, vh));
+      var cv = document.createElement('canvas'); cv.width = Math.round(vw * k); cv.height = Math.round(vh * k);
+      var x = cv.getContext('2d');
+      if (C.facing === 'user') { x.translate(cv.width, 0); x.scale(-1, 1); }
+      x.drawImage(v, 0, 0, cv.width, cv.height);
       var f = $c('cFlash'); f.style.transition = 'none'; f.style.opacity = '1';
       setTimeout(function () { f.style.transition = ''; f.style.opacity = '0'; }, 30);
       beep(1500, .06);
