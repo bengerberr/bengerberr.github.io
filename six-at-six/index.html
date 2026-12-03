@@ -163,6 +163,8 @@
       $c('cGhost').hidden = !(C.ghost && $c('cGhost').dataset.has);
     }
     function openCamera(d) {
+      C.sound = d.sound !== false; C.silent = d.silent !== false;
+      try { if (navigator.audioSession) navigator.audioSession.type = C.sound && C.silent ? 'playback' : 'auto'; } catch (e) { }
       $c('cGuide').innerHTML = String(d.guide || '');
       $c('cTitle').textContent = String(d.title || 'Progress photo');
       var g = $c('cGhost');
@@ -203,6 +205,7 @@
     function stopStream() { if (C.stream) { C.stream.getTracks().forEach(function (t) { t.stop(); }); C.stream = null; } }
     function closeCam() { clearTimeout(C.counting); C.counting = 0; $c('cShoot').classList.remove('counting'); stopStream(); $c('camera').hidden = true; }
     function beep(f, len) {
+      if (C.sound === false) return;
       try {
         C.ac = C.ac || new (window.AudioContext || window.webkitAudioContext)();
         var o = C.ac.createOscillator(), gn = C.ac.createGain(), t = C.ac.currentTime;
