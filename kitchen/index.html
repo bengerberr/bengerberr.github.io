@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>The Gerber Kitchen</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Avalon and Ben's recipe book.">
+  <meta name="theme-color" content="#F4ECE1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kitchen">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #F4ECE1; }
+    iframe { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #F4ECE1; }
+    #safe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  </style>
+</head>
+<body>
+  <!-- Home screen wrapper: gives the Apps Script app its own name and icon on the home screen,
+       a short address for the kitchen display (bengerberr.github.io/kitchen), and keeps the
+       screen awake in cook mode (only a top-level page is allowed to). -->
+  <iframe id="app" title="The Gerber Kitchen" allow="clipboard-read; clipboard-write; web-share; fullscreen; screen-wake-lock; autoplay"></iframe>
+  <div id="safe"></div>
+  <script>
+    var APP = 'https://script.google.com/macros/s/AKfycbwXOA4o4T4ajJ4b3xY6ejhu4lS7W7HLwyBh-PsP1Xbp2pWfHl9NkaNkAZUARGLvZ4g/exec';
+    // ?add=<link> opens the importer with that link (handy from an iPhone Shortcut), ?r=<id> opens a recipe.
+    if (APP.indexOf('https://script.google.com/') === 0) document.getElementById('app').src = APP + location.search;
+
+    var FROM = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
+    var wake = null, wantAwake = false;
+    function safe() {
+      var cs = getComputedStyle(document.getElementById('safe'));
+      return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+    }
+    function awake(on) {
+      wantAwake = on;
+      if (on && navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }, function () { });
+      if (!on && wake) { wake.release(); wake = null; }
+    }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && wantAwake) awake(true); });
+    window.addEventListener('message', function (e) {
+      if (!FROM.test(e.origin)) return;
+      var d = e.data || {};
+      if (d.type === 'gk-hello') e.source.postMessage({ type: 'gk-wrapper', safe: safe() }, e.origin);
+      if (d.type === 'gk-awake') awake(!!d.on);
+    });
+  </script>
+</body>
+</html>
