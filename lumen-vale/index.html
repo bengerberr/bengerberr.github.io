@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lumen Vale</title>
+<meta name="description" content="Lumen Vale is a 3D open-world adventure game in the browser, in the spirit of a Zelda-like journey. You explore a valley of meadows, forests, lakes, mesas and snowy peaks, climb and glide, and relight five Wardstones by solving shrine trials: checkmate puzzles, nonograms, sliding gates, lantern lights-out, Sokoban, pipe aqueducts, horse pastures and more. Painterly landscape with day and night, played with touch controls in landscape.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen Vale">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1b20">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1b20;--panel:#15292fe8;--line:#2b4a52;--ink:#f2e9d0;--dim:#a9bcb6;--gold:#e7b24c;--teal:#52d6c4;--red:#e0604a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1b20;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.h{font-family:Cinzel,serif;letter-spacing:.04em}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#load{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 120%,#2a5a4c 0%,#10262a 55%,#081316 100%);transition:opacity 1.2s}
+#load.gone{opacity:0;pointer-events:none}
+#load .t{font-size:clamp(40px,8vw,84px);font-weight:700;line-height:1;text-align:center;background:linear-gradient(#fff6dc,#e7b24c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px #e7b24c33}
+#load .s{color:var(--dim);text-align:center;margin-top:10px;font-size:15px}
+#load .bar{width:min(320px,70vw);height:3px;background:#ffffff1a;border-radius:2px;margin:26px auto 8px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .2s}
+#load .msg{font-size:13px;color:var(--dim);text-align:center;min-height:1.4em}
+#load .go{display:none;margin:22px auto 0;padding:14px 38px;border-radius:40px;border:1px solid #e7b24c88;background:#e7b24c22;font-family:Cinzel,serif;font-size:20px;letter-spacing:.08em}
+#load .go+.go{margin-top:10px;font-size:15px;padding:10px 28px;border-color:#ffffff33;background:none}
+#load.ready{background:linear-gradient(#08131600 30%,#081316cc 100%)}#load.ready .t{filter:drop-shadow(0 2px 12px #0009)}#load.ready .s{color:#fff;text-shadow:0 1px 6px #000}
+#load.ready .go{display:block}#load.ready .bar,#load.ready .msg{display:none}
+#rot{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#0d1b20;text-align:center;padding:30px}
+@media (orientation:portrait) and (max-width:700px){#rot.on{display:grid}}
+</style>
+<div id="load"><div>
+  <div class="t h">Lumen Vale</div>
+  <div class="s">Relight the Vale, one trial at a time</div>
+  <div class="bar"><i id="lbar"></i></div><div class="msg" id="lmsg">Waking the world…</div>
+  <button class="go" id="btnGo">Begin</button>
+  <button class="go" id="btnNew" style="display:none">New journey</button>
+</div></div>
+<div id="rot"><div><div class="h" style="font-size:28px">Turn your phone sideways</div><p style="color:var(--dim)">Lumen Vale plays in landscape.</p></div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);opacity:0;transition:opacity .8s}
+#hud.on{opacity:1}
+#hud .tl{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));font-size:13px;color:#fff;text-shadow:0 1px 3px #000a;display:flex;gap:12px;align-items:center}
+#hud .tl b{font-family:Cinzel,serif;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#0006;border-radius:20px;padding:3px 10px 3px 6px}
+.chip i{width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff,var(--gold) 60%,transparent 70%);display:inline-block}
+.chip i.d{border-radius:2px;transform:rotate(45deg) scale(.8);background:var(--teal)}
+#menuBtn{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#0005;display:grid;place-items:center}
+#menuBtn span{display:block;width:18px;height:2px;background:#fff;box-shadow:0 -6px #fff,0 6px #fff}
+#compass{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,46vw);height:30px;border-radius:15px;background:linear-gradient(90deg,transparent,#0007 15%,#0007 85%,transparent);overflow:hidden}
+#compass .m{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:11px;font-weight:800;color:#fff}
+#compass .m.dia{width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);background:var(--gold);box-shadow:0 0 6px var(--gold)}
+#compass .m.dia.done{background:var(--teal);box-shadow:0 0 6px var(--teal)}
+#compass .m.dia.far{opacity:.45}
+#compass .m.ward{width:12px;height:16px;background:#e8e0c8;clip-path:polygon(50% 0,100% 30%,80% 100%,20% 100%,0 30%)}
+#compass .m.ward.lit{background:var(--teal)}
+#compass .m.pin{width:10px;height:14px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+#compass .tick{position:absolute;left:50%;top:2px;width:2px;height:6px;background:#fff8}
+#stam{position:absolute;width:56px;height:56px;left:0;top:0;opacity:0;transition:opacity .3s}
+#region{position:absolute;left:0;right:0;top:26%;text-align:center;opacity:0;transition:opacity 1.6s}
+#region .a{font-family:Cinzel,serif;font-size:clamp(30px,5vw,52px);color:#fff;text-shadow:0 2px 18px #000a}
+#region .b{color:#fffd;text-shadow:0 1px 8px #000;font-size:15px;margin-top:2px}
+#region.on{opacity:1}
+#toast{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:#0d1b20d8;border:1px solid #e7b24c66;border-radius:12px;padding:9px 18px;font-size:15px;max-width:80vw;text-align:center;opacity:0;transition:opacity .4s}
+#toast.on{opacity:1}
+#hint{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12px;color:#fffc;text-shadow:0 1px 3px #000;white-space:nowrap}
+</style>
+<div id="hud">
+  <div class="tl"><b id="hRegion">Dawnmeadow</b><span class="chip"><i class="d"></i><span id="hShrines">0</span></span><span class="chip"><i></i><span id="hMotes">0</span></span></div>
+  <div id="compass"><div class="tick"></div></div>
+  <button id="menuBtn" aria-label="Menu"><span></span></button>
+  <canvas id="stam" width="112" height="112"></canvas>
+  <div id="region"><div class="a" id="rA"></div><div class="b" id="rB"></div></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+</div>
+
+<style>
+#ctl{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;transition:opacity .6s}
+#ctl.on{opacity:1}
+#stickBase{position:absolute;left:0;top:0;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff40;background:#ffffff10;opacity:0;transition:opacity .15s}
+#stickBase.on{opacity:1}
+#stickKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa;box-shadow:0 2px 10px #0005}
+.btn{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid #ffffff55;background:#0d1b2066;display:grid;place-items:center;touch-action:none}
+.btn.down{background:#e7b24c55;border-color:var(--gold)}
+.btn svg{width:46%;height:46%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#bJump{right:calc(26px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:84px;height:84px}
+#bSprint{right:calc(124px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px}
+#bAct{right:calc(40px + env(safe-area-inset-right));bottom:calc(128px + env(safe-area-inset-bottom));min-width:56px;height:56px;border-radius:28px;padding:0 18px;display:none;font-weight:800;font-size:14px;background:#e7b24ccc;color:#241a08;border-color:#fff8}
+#bAct.on{display:grid}
+@media (pointer:fine){#bJump,#bSprint{display:none}}
+</style>
+<div id="ctl">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <button class="btn" id="bJump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  <button class="btn" id="bSprint" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M5 18l5-6-3-3 5-4M12 12l4 2 3-3M10 12l2 6"/></svg></button>
+  <button class="btn" id="bAct">Talk</button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:30;display:none;background:#08131699;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ov.on{display:block}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(#183238,#102328);border:1px solid #e7b24c55;border-radius:18px;padding:20px 22px;box-shadow:0 20px 60px #0008}
+.card h2{font-family:Cinzel,serif;margin:0 0 2px;font-size:24px;line-height:1.1}
+.card .sub{color:var(--dim);font-size:14px}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pill{border:1px solid #ffffff2a;background:#ffffff0d;border-radius:24px;padding:10px 18px;min-height:44px}
+.pill.pri{background:var(--gold);color:#22170a;border-color:var(--gold);font-weight:800}
+.lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:14px}
+.lv button{height:56px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff08;display:grid;place-items:center;font-weight:800;line-height:1}
+.lv button.done{border-color:#52d6c466;background:#52d6c414}
+.lv button.cur{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.lv button:disabled{opacity:.35}
+.lv small{font-size:11px;color:var(--gold);letter-spacing:1px;font-weight:400}
+.stars{color:var(--gold);letter-spacing:3px}
+#dlg{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100vw - 200px));z-index:31;display:none;background:#0d1b20e6;border:1px solid #e7b24c55;border-radius:16px;padding:12px 18px 14px;pointer-events:auto}
+@media (max-width:700px){#dlg{width:calc(100vw - 24px)}}
+#dlg.on{display:block}
+#dlg b{font-family:Cinzel,serif;color:var(--gold);font-size:14px}
+#dlg p{margin:3px 0 0;font-size:16px}
+#dlg i{position:absolute;right:14px;bottom:8px;font-size:11px;color:var(--dim);font-style:normal}
+</style>
+<div class="ov" id="ovShrine"><div class="card" id="shrineCard"></div></div>
+<div class="ov" id="ovWin"><div class="card" id="winCard" style="text-align:center"></div></div>
+<div id="dlg"><b id="dlgN"></b><p id="dlgT"></p><i>tap</i></div>
+
+<style>
+.pz{--pz-bg:#0d1b20;--pz-panel:#15292f;--pz-line:#2b4a52;--pz-ink:#f2e9d0;--pz-dim:#9fb3ad;--pz-gold:#e7b24c;--pz-teal:#52d6c4;--pz-red:#e0604a;position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#1a3338,#0d1b20 70%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none}
+.pz.on{display:flex}
+.pz header{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 8px 0 4px;border-bottom:1px solid var(--pz-line)}
+.pz header button{width:44px;height:40px;border:0;background:none;display:grid;place-items:center}
+.pz header svg{width:22px;height:22px;stroke:var(--pz-ink);stroke-width:2.2;fill:none;stroke-linecap:round}
+.pz header .t{font-family:Cinzel,serif;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz header .n{margin-left:auto;color:var(--pz-dim);font-size:13px;white-space:nowrap}
+.pz .root{flex:1;position:relative;min-height:0}
+.pz .ptoast{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:#000c;border-radius:10px;padding:6px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5}
+.pz .ptoast.on{opacity:1}
+</style>
+<div class="pz" id="pz"><header><button id="pzBack" aria-label="Leave trial"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="t" id="pzT"></span><span class="n" id="pzN"></span><button id="pzHelp" aria-label="Rules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg></button></header><div class="root" id="pzRoot"></div><div class="ptoast" id="pzToast"></div></div>
+
+<style>
+#menu .card{width:min(860px,calc(100vw - 24px));height:calc(100vh - 24px);padding:0;display:flex;flex-direction:column}
+#menu nav{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid #ffffff1a;align-items:center}
+#menu nav button{border:0;background:none;padding:10px 14px;border-radius:10px;font-family:Cinzel,serif;font-size:15px;color:var(--dim)}
+#menu nav button.on{background:#ffffff12;color:var(--ink)}
+#menu nav .x{margin-left:auto;font-family:Nunito;font-size:24px;line-height:1;width:44px;height:44px}
+#menu section{flex:1;min-height:0;overflow:auto;display:none;padding:14px 16px}
+#menu section.on{display:block}
+#mapWrap{position:relative;height:100%;display:flex;gap:14px}
+#mapC{flex:1;min-width:0;height:100%;border-radius:12px;touch-action:none;background:#16323a}
+#mapSide{width:220px;flex:none;font-size:14px;overflow:auto}
+@media (max-width:640px){#mapSide{display:none}}
+.reg{border-top:1px solid #ffffff14;padding:10px 0}
+.reg b{font-family:Cinzel,serif}
+.bars{display:flex;gap:3px;margin-top:6px}
+.bars i{flex:1;height:7px;border-radius:2px;background:#ffffff1c}
+.bars i.on{background:var(--teal)}
+.set{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff12}
+.set label{flex:1}
+.set input[type=range]{width:160px}
+.seg{display:flex;border:1px solid #ffffff2a;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;min-height:40px}
+.seg button.on{background:var(--gold);color:#22170a;font-weight:800}
+</style>
+<div class="ov" id="menu"><div class="card">
+  <nav><button data-tab="map" class="on">Map</button><button data-tab="journal">Journal</button><button data-tab="settings">Settings</button><button class="x" id="menuX" aria-label="Close">×</button></nav>
+  <section data-tab="map" class="on"><div id="mapWrap"><canvas id="mapC"></canvas><div id="mapSide"></div></div></section>
+  <section data-tab="journal" id="journal"></section>
+  <section data-tab="settings" id="settings"></section>
+</div></div>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

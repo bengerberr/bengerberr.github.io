@@ -8,6 +8,7 @@ Home screen pages for Ben's Apps Script web apps. iPhones take the icon and name
 | [/amber-games/](https://bengerberr.github.io/amber-games/) | Amber Games: Mastermind and Words |
 | [/bobble-ball/](https://bengerberr.github.io/bobble-ball/) | Bobble Ball: scores, stats, seasons and the Book of Bobble |
 | [/emperor-scum/](https://bengerberr.github.io/emperor-scum/) | Card Club: Emperor Scum and Golf |
+| [/lumen-vale/](https://bengerberr.github.io/lumen-vale/) | Lumen Vale: 3D puzzle adventure (the whole game lives here, not a wrapper) |
 | [/gerber-pay/](https://bengerberr.github.io/gerber-pay/) | Gerber Pay (private: the app link is never stored here) |
 | [/six-at-six/](https://bengerberr.github.io/six-at-six/) | 6 for 6: six habits for six months, progress photos and stop motion |
 | [/stagescript/](https://bengerberr.github.io/stagescript/) | Stagescript prompt book |
