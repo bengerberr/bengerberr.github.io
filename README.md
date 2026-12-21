@@ -7,6 +7,7 @@ Home screen pages for Ben's Apps Script web apps. iPhones take the icon and name
 | [/](https://bengerberr.github.io/) | Gerber's Games: home screen hub that opens all the other apps |
 | [/amber-games/](https://bengerberr.github.io/amber-games/) | Amber Games: Mastermind and Words |
 | [/bobble-ball/](https://bengerberr.github.io/bobble-ball/) | Bobble Ball: scores, stats, seasons and the Book of Bobble |
+| [/cricket/](https://bengerberr.github.io/cricket/) | Cricket 360: short links that forward to the app (/cricket/rsvp, /cricket/eoi, /cricket/score) |
 | [/emperor-scum/](https://bengerberr.github.io/emperor-scum/) | Card Club: Emperor Scum and Golf |
 | [/lumen-vale/](https://bengerberr.github.io/lumen-vale/) | Lumen Vale: 3D puzzle adventure (the whole game lives here, not a wrapper) |
 | [/magpie/](https://bengerberr.github.io/magpie/) | Magpie: original rare-answer trivia, 219 prompts (the whole game lives here, not a wrapper) |
