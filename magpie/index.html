@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magpie</title>
+<meta name="claude:search" content="Magpie is a rare-answer trivia game. The player reads an open prompt, types a valid answer against the clock, and gets shinier treasure for less obvious answers, which a magpie drops in its nest. It has a daily round, endless random rounds, single-prompt drills and a searchable study list of every accepted answer. Illustrated with a gum tree at dawn.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magpie">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#f39a8b">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky1:light-dark(#f39a8b,#3a2a4d);--sky2:light-dark(#fbd9b5,#a4566a);--far:light-dark(#c98b8f,#4a3557);--hill:light-dark(#2f7168,#1d3b42);--bg:light-dark(#fff8f0,#1b1822);--card:light-dark(#ffffff,#272331);--ink:light-dark(#1c1a22,#f8f1ea);--soft:light-dark(#655c66,#bdb2bf);--line:light-dark(#e8dacd,#423b4e);--go:light-dark(#1f5f58,#f3c33c);--goink:light-dark(#ffffff,#1c1a22);--bad:light-dark(#b3261e,#ff9d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}button,input,select{font:inherit;color:inherit}[hidden]{display:none!important}
+button{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--go);border-color:var(--go);color:var(--goink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e2574c;outline-offset:2px}
+main{max-width:680px;margin:auto;padding:16px 16px 48px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.soft{color:var(--soft)}.tr{width:34px;height:34px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#scene{position:relative;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2));height:min(46vh,72vw);max-height:440px;min-height:230px}
+body.playing #scene{height:25vh;min-height:150px}
+#scene svg.art{position:absolute;inset:0;width:100%;height:100%}
+#sun{position:absolute;left:12%;top:16%;width:74px;height:74px;border-radius:50%;background:#fff0b8}
+#sun.set{transition:transform linear}
+#bird{transform-box:fill-box;transform-origin:50% 100%}#bird.hop{animation:hop .5s}
+@keyframes hop{30%{transform:translateY(-34px) rotate(-7deg)}65%{transform:translateY(0) scaleY(.93)}}
+.drop{animation:drop .5s cubic-bezier(.5,0,.8,1)}@keyframes drop{from{transform:translateY(-130px);opacity:0}}
+#mute{position:absolute;right:12px;top:12px;min-height:44px;padding:6px 14px;font-size:14px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="t0" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#d5695d"/><path d="M8 29a15 15 0 0 0 26-14 17 17 0 0 1-26 14z" fill="#a8463f"/><circle cx="20" cy="20" r="10" fill="none" stroke="#f3a79b" stroke-width="2"/><g fill="#5e221e"><circle cx="16.500" cy="16.500" r="2"/><circle cx="23.500" cy="16.500" r="2"/><circle cx="16.500" cy="23.500" r="2"/><circle cx="23.500" cy="23.500" r="2"/></g></symbol>
+<symbol id="t1" viewBox="0 0 40 40"><g fill="none" stroke="#8a6a4a" stroke-width="5"><circle cx="12" cy="13" r="7"/><path d="M17 18 33 34M27 28l5-5M31 33l4-4"/></g><path d="M7 11a6 6 0 0 1 7-4" stroke="#d8b98f" stroke-width="2" fill="none"/></symbol>
+<symbol id="t2" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#a9b3ba"/><circle cx="19" cy="19" r="14" fill="#dfe6ea"/><circle cx="19" cy="19" r="10.500" fill="none" stroke="#98a4ac" stroke-width="1.500"/><path d="m19 12 2 5 5 .3-4 3.200 1.500 5-4.500-3-4.500 3 1.500-5-4-3.200 5-.3z" fill="#7d8a93"/></symbol>
+<symbol id="t3" viewBox="0 0 40 40"><circle cx="20" cy="25" r="11" fill="none" stroke="#c8901c" stroke-width="5"/><path d="M10 21a11 11 0 0 1 8-7" stroke="#ffe08a" stroke-width="2.500" fill="none"/><path d="m13 7 4-4h7l4 4-7.500 9z" fill="#4fb8b0"/><path d="m13 7h15l-7.500 9z" fill="#2b8d87"/></symbol>
+<symbol id="t4" viewBox="0 0 40 40"><path d="M10 6h20l8 10-18 20L2 16z" fill="#c43a78"/><path d="M10 6h20l-4 10H14z" fill="#f59cc0"/><path d="M14 16h12l-6 20z" fill="#e2609a"/><path d="M2 16h12l6 20z" fill="#9c235a"/></symbol>
+<symbol id="t5" viewBox="0 0 40 40"><path d="M4 11l8 8 8-14 8 14 8-8-4 21H8z" fill="#f3c33c"/><path d="M20 5l8 14 8-8-4 21H20z" fill="#d99b16"/><path d="M8 28h24v6H8z" fill="#b87a0c"/><circle cx="20" cy="24" r="3.500" fill="#d1386e"/><circle cx="4" cy="10" r="2.500" fill="#fff0b8"/><circle cx="20" cy="5" r="2.500" fill="#fff0b8"/><circle cx="36" cy="10" r="2.500" fill="#fff0b8"/></symbol>
+</defs></svg>
+<header id="scene"><div id="sun"></div>
+<svg class="art" viewBox="0 0 700 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A magpie beside its nest in a gum tree at dawn">
+<path d="M-400 290Q-150 200 80 265T430 235T760 260T1150 220V420H-400z" fill="var(--far)"/>
+<path d="M-400 345Q-120 270 160 325T560 305T1150 300V420H-400z" fill="var(--hill)"/>
+<path d="M-400 372Q200 352 420 362T1150 330V352Q700 366 420 388T-400 400z" fill="#e9dccb"/><path d="M-400 386Q200 370 420 378T1150 344V352Q700 366 420 388T-400 400z" fill="#a98f82"/>
+<g fill="#4d8a72"><path d="M560 352q46-70 20-128-32 60-20 128z"/><path d="M590 350q66-44 72-104-58 34-72 104z" fill="#3b7462"/><path d="M620 352q66-14 92-62-68 4-92 62z"/></g>
+<g id="nestback"><ellipse cx="400" cy="322" rx="118" ry="24" fill="#4a3227"/></g>
+<g id="pile"></g>
+<g><path d="M280 320q14 58 120 58t120-58q-40 28-120 28t-120-28z" fill="#8b5f43"/><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M276 322q60 36 160 26M300 344q90 30 200-12M320 362q80 14 160-10M270 334l46 8M532 326l-60 20" stroke="#b58660"/><path d="M290 332q100 40 230-6M330 368q60 12 140-8M524 316l18-14M280 326l-22-12" stroke="#6b4632"/></g></g>
+<g id="bird"><path d="M172 338v32M196 340v30M162 372h20M186 372h20" stroke="#2a2730" stroke-width="5" stroke-linecap="round" fill="none"/>
+<path d="M112 300 34 352l22 8 78-28z" fill="#1c1a22"/><path d="M60 338l-26 14 22 8 12-5z" fill="#fff"/>
+<path d="M104 306q8-52 66-76 12-46 54-48 38 2 40 40 0 24-14 48-14 62-66 74-62 8-80-38z" fill="#1c1a22"/>
+<path d="M172 230q8-34 28-44 6 30-8 60-10 20-34 24 0-22 14-40z" fill="#fff"/>
+<path d="M112 304q34-34 78-26-6 34-44 46-26 4-34-20z" fill="#fff"/><path d="M112 306q30-10 70-6-16 26-48 28z" fill="#34303c"/>
+<path d="M258 200l52 14q-20 14-50 12z" fill="#cfd8de"/><path d="M288 208l22 6q-10 7-22 9z" fill="#3a3743"/>
+<circle cx="238" cy="208" r="7" fill="#c4562c"/><circle cx="239" cy="208" r="3.500" fill="#1c1a22"/><circle cx="241" cy="206" r="1.500" fill="#fff"/>
+<path d="M224 184q26 2 32 26" stroke="#57526a" stroke-width="3" fill="none"/></g></svg>
+<button id="mute" type="button">Sound on</button></header>
+<main>
+<style>#home h1{font-size:52px;font-weight:800}#home>p{margin:6px 0 18px;font-size:17px}#modes{display:grid;gap:10px}#modes button{text-align:left;padding:14px 18px;font-size:18px}#modes small{display:block;font-weight:400;font-size:15px;opacity:.88}
+.tiers{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;margin:22px 0;font-size:13px}.tiers b{display:block;font-size:17px}.set{display:grid;gap:12px;border-top:2px solid var(--line);padding-top:16px}.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:6px 10px;font-size:16px;max-width:60%}
+#topics{display:flex;flex-wrap:wrap;gap:8px}#topics button{min-height:44px;padding:6px 14px;font-size:15px}#topics [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}</style>
+<section id="home"><h1>Magpie</h1><p>Any right answer counts. The ones nobody else thinks of shine brightest.</p>
+<div id="modes"><button class="main" id="bDaily" type="button">Today’s flight<small id="dailyNote">The same prompts all day</small></button><button id="bFree" type="button">Free flight<small>Fresh random prompts, as often as you like</small></button><button id="bStudy" type="button">Study<small id="bankNote">Drill one prompt or read its whole answer list</small></button></div>
+<div class="tiers" id="tiers"></div>
+<div class="set"><label for="sClock">Clock<select id="sClock"><option value="15">15 seconds</option><option value="25" selected>25 seconds</option><option value="40">40 seconds</option><option value="0">No clock</option></select></label><label for="sCount">Prompts per flight<select id="sCount"><option>5</option><option selected>7</option><option>10</option></select></label><p class="soft">Topics in free flight</p><div id="topics"></div><p class="soft" id="stats"></p></div></section>
+
+<style>#hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}#clock{font-size:30px}#clock.low{color:var(--bad)}#prompt{font-size:29px;font-weight:800}#note{min-height:24px}#f{display:flex;gap:8px;margin:12px 0 8px}#guess{flex:1;min-height:54px;border-radius:14px;border:2px solid var(--ink);background:var(--card);padding:8px 14px;font-size:19px;font-weight:600}#msg{min-height:26px;font-weight:600}#msg.bad{color:var(--bad)}
+.got{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin:10px 0}.got .tr{width:46px;height:46px}.got b{display:block;font-size:19px;line-height:1.2}.list{list-style:none;margin:10px 0;padding:0}.list li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.list li span{flex:1;overflow-wrap:anywhere}.list .tr{width:26px;height:26px}.list em{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}h3{font-size:20px;margin:18px 0 4px}</style>
+<section id="play" hidden><div id="hud"><span id="pos"></span><span class="num" id="clock" role="timer"></span><span id="score"></span></div>
+<h2 id="prompt"></h2><p id="note" class="soft"></p>
+<form id="f" autocomplete="off"><input id="guess" aria-label="Your answer" placeholder="Type an answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="main" id="go">Try it</button></form>
+<p id="msg" aria-live="polite"></p><div id="best"></div>
+<div class="row" id="live"><button id="bBank" type="button">Skip</button></div>
+<div id="after" hidden><button class="main" id="bNext" type="button" style="width:100%">Next</button><h3>Shinier finds</h3><ul class="list" id="better"></ul><div class="row"><button id="bAll" type="button"></button><button id="bAppeal" type="button">My answer was right</button></div></div>
+<p style="margin-top:22px"><button id="bQuit" type="button">Leave flight</button></p></section>
+
+<section id="end" hidden><h2 id="endT" style="font-size:44px;font-weight:800"></h2><p id="endN" class="soft" style="margin:6px 0 12px"></p><ul class="list" id="recap"></ul><div class="row" style="margin-top:16px"><button class="main" id="bAgain" type="button">Fly again</button><button id="bCopy" type="button">Copy result</button><button id="bHome" type="button">Home</button></div></section>
+
+<style>#study input{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px 14px;font-size:16px;margin:12px 0}#cats button{display:block;width:100%;text-align:left;margin-bottom:8px}#cats small{display:block;font-weight:400;color:var(--soft)}</style>
+<section id="study" hidden><div class="row"><button id="bBack" type="button" style="flex:none">Back</button></div><h2 id="stT" style="font-size:32px;margin-top:14px">Study</h2><div id="catv"><input id="qc" placeholder="Search prompts" aria-label="Search prompts"><div id="cats"></div></div><div id="ansv" hidden><p class="soft" id="ansN"></p><div class="row" style="margin-top:10px"><button class="main" id="bDrill" type="button">Drill this prompt</button></div><input id="qa" placeholder="Search answers" aria-label="Search answers"><ul class="list" id="ans"></ul><button id="bMore" type="button" style="width:100%">Show more</button></div></section>
+<details class="soft" style="margin-top:34px;font-size:14px"><summary style="min-height:44px;cursor:pointer">About the answers</summary><p id="credit" style="overflow-wrap:anywhere"></p></details>
+</main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const T=[['Button',5,80],['Key',15,60],['Coin',30,40],['Ring',50,20],['Gem',75,6],['Crown',100,-1]];
+const EM=['🔘','🗝️','🪙','💍','💎','👑'];
+const tier=f=>T.findIndex(t=>f>=t[2]);
+const ic=(t,c='tr')=>`<svg class="${c}" aria-hidden="true"><use href="#t${t}"/></svg>`;
+let store={};try{store=JSON.parse(localStorage.magpie||'{}')}catch(e){}
+store={clock:'25',count:'7',off:[],mute:false,extra:{},best:0,flights:0,daily:{},seen:{},...store};
+const save=()=>{try{localStorage.magpie=JSON.stringify(store)}catch(e){}};
+let cats=[],bank={},G=null,tick=0,from='home',open=null,shown=100;
+
+/* matching */
+const norm=s=>s.toLowerCase().replace(/ß/g,'ss').replace(/ø/g,'o').replace(/ł/g,'l').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[’'‘ʻ`.]/g,'').replace(/[^\p{L}\p{N}+#]+/gu,' ').trim().replace(/^(the|a|an) (?=.)/,'').replace(/ /g,'');
+const sing=k=>k.length<4?k:k.endsWith('ies')?k.slice(0,-3)+'y':/(ch|sh|x|ss|z)es$/.test(k)?k.slice(0,-2):/[^s]s$/.test(k)?k.slice(0,-1):k;
+const bare=s=>norm(s.replace(/\b(lake|loch|mount|mt|river|islands?|isle of|falls|mountains?|range|desert|sea|airport|international|station|national park|county|volcano|bay|republic of)\b/gi,' '));
+function index(c,rows){const m=new Map(),put=(k,i)=>{if(!k)return;const o=m.get(k);if(o===undefined||rows[i][1]>rows[o][1])m.set(k,i)};
+ for(const x of store.extra[c.id]||[])rows.push([x,30]);
+ const loose=new Map();
+ rows.forEach((r,i)=>[r[0],...(r[2]||[])].forEach(n=>{const k=norm(n);put(k,i);if(!c.strict){const s=sing(k);const o=loose.get(s);if(o===undefined||rows[i][1]>rows[o][1])loose.set(s,i);if(c.topic==='places'){const g=bare(n);if(g.length>2&&!loose.has(g)&&!m.has(g))loose.set(g,i)}}}));
+ return{rows,m,loose}}
+function dist(a,b,max){if(Math.abs(a.length-b.length)>max)return 9;let p2,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];let lo=i;for(let j=1;j<=b.length;j++){q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])q[j]=Math.min(q[j],p2[j-2]+1);lo=Math.min(lo,q[j])}if(lo>max)return 9;p2=p;p=q}return p[b.length]}
+function find(c,s){const B=bank[c.id],k=norm(s);if(!k)return null;if(B.m.has(k))return[B.m.get(k),0];if(c.strict)return null;const g=sing(k);if(B.loose.has(g))return[B.loose.get(g),0];if(c.topic==='places'){const b=bare(s);if(b.length>2){if(B.m.has(b))return[B.m.get(b),0];if(B.loose.has(b))return[B.loose.get(b),0]}}
+ const max=k.length>=9?2:k.length>=5?1:0;if(!max)return null;let hit=null,hd=9;for(const[key,i]of B.m){if(key[0]!==k[0]||key.length<5)continue;const d=dist(k,key,max);if(d<hd||(d===hd&&d<9&&B.rows[i][1]>B.rows[hit][1])){hd=d;hit=i}}return hd<=max?[hit,hd]:null}
+async function load(id){if(bank[id])return;const r=await fetch('data/'+id+'.json');if(!r.ok)throw Error('load');bank[id]=index(cats.find(c=>c.id===id),await r.json())}
+
+/* sound */
+let ac;const beep=(...fs)=>{if(store.mute)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.26)})}catch(e){}};
+const mute=()=>$('mute').textContent=store.mute?'Sound off':'Sound on';$('mute').onclick=()=>{store.mute=!store.mute;save();mute()};mute();
+
+/* views */
+function view(v){for(const s of['home','play','end','study'])$(s).hidden=s!==v;document.body.classList.toggle('playing',v==='play');if(v!=='play'){clearInterval(tick);sun(0)}if(v==='home')home();scrollTo(0,0)}
+const spots=[[330,300],[395,306],[460,300],[362,286],[428,288],[300,306],[492,306],[395,270],[345,272],[447,270]];
+function pile(a,last){$('pile').innerHTML=a.map((t,i)=>t<0?'':`<g class="${i===last?'drop':''}"><use href="#t${t}" x="${spots[i%10][0]-24}" y="${spots[i%10][1]-22}" width="50" height="50"/></g>`).join('')}
+function sun(sec,frac=0){const s=$('sun'),h=$('scene').clientHeight;s.classList.remove('set');s.style.transitionDuration='0s';s.style.transform=`translateY(${h*.75*frac}px)`;if(sec){s.offsetWidth;s.classList.add('set');s.style.transitionDuration=sec+'s';s.style.transform=`translateY(${h*.75}px)`}}
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function home(){const d=store.daily[today()];$('dailyNote').textContent=d!=null?`Flown today for ${d} shine. Fly it again for practice`:'Seven prompts, the same all day';
+ const tp=[...new Set(cats.map(c=>c.topic))];$('topics').innerHTML=tp.map(t=>`<button type="button" data-t="${esc(t)}" aria-pressed="${!store.off.includes(t)}">${esc(names[t]||t)}</button>`).join('');
+ $('stats').textContent=store.flights?`${store.flights} flights flown. Best flight averaged ${store.best} shine a prompt.`:'';pile([])}
+const names={places:'Places',nature:'Nature',everyday:'Food and words',arts:'Stage, screen and arts',facts:'Sport, science and history'};
+$('topics').onclick=e=>{const t=e.target.dataset.t;if(!t)return;const o=store.off,n=new Set(cats.map(c=>c.topic)).size;o.includes(t)?o.splice(o.indexOf(t),1):o.length<n-1&&o.push(t);save();home()};
+$('tiers').innerHTML=T.map((t,i)=>`<div>${ic(i)}<b class="num">${t[1]}</b>${t[0]}</div>`).join('');
+for(const[i,k]of[['sClock','clock'],['sCount','count']]){$(i).value=store[k];$(i).onchange=e=>{store[k]=e.target.value;save()}}
+
+/* a flight */
+const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+function pick(n,r,pool,fresh){const by={};pool.forEach(c=>(by[c.topic]=by[c.topic]||[]).push(c));const ts=Object.keys(by).sort(),out=[];for(let i=ts.length-1;i>0;i--){const j=r()*(i+1)|0;[ts[i],ts[j]]=[ts[j],ts[i]]}
+ for(let g=0;out.length<n&&g<n*30;g++){let l=by[ts[g%ts.length]].filter(c=>!out.includes(c));if(!l.length)continue;if(fresh){const lo=Math.min(...l.map(c=>store.seen[c.id]||0));l=l.filter(c=>(store.seen[c.id]||0)===lo)}out.push(l[r()*l.length|0])}return out}
+async function start(mode,ids){const n=mode==='daily'?7:+store.count;const cs=ids||(mode==='daily'?pick(n,rng('nest'+today()),cats):pick(n,Math.random,cats.filter(c=>!store.off.includes(c.topic)),true)).map(c=>c.id);
+ G={mode,ids:cs,i:0,res:[],clock:+store.clock};view('play');$('prompt').textContent='Fetching prompts…';$('note').textContent='';$('live').hidden=$('f').hidden=true;$('after').hidden=true;$('best').innerHTML='';$('msg').textContent='';$('guess').focus();
+ try{await Promise.all(cs.map(load))}catch(e){$('prompt').textContent='The prompts didn’t load. Check your connection, then leave and try again.';return}ask()}
+const cur=()=>cats.find(c=>c.id===G.ids[G.i]);
+function ask(){const c=cur();G.best=null;G.last='';G.open=true;G.t0=Date.now();G.tries=new Set;store.seen[c.id]=(store.seen[c.id]||0)+1;save();
+ $('f').hidden=$('live').hidden=false;$('after').hidden=true;$('prompt').textContent=c.prompt;$('note').textContent=c.note||'';$('best').innerHTML='';$('guess').value='';$('bBank').textContent='Skip';say('');hud();pile(G.res.map(r=>r.t));$('guess').focus({preventScroll:true});scrollTo(0,0);
+ clearInterval(tick);sun(G.clock);if(G.clock)tick=setInterval(clock,200);clock()}
+function clock(){if(!G?.open)return;if(!G.clock){$('clock').textContent='';return}const l=Math.max(0,G.clock-(Date.now()-G.t0)/1000);$('clock').textContent=Math.ceil(l);$('clock').className='num'+(l<=5?' low':'');if(l<=0){const v=$('guess').value.trim();if(v)attempt(v);if(G.open)close(true)}}
+const total=()=>G.res.reduce((s,r)=>s+r.p,0);
+function hud(){$('pos').textContent=G.ids.length>1?`${G.i+1} of ${G.ids.length}`:'Drill';$('score').textContent=total()+' shine'}
+function say(s,bad){$('msg').textContent=s;$('msg').className=bad?'bad':''}
+const gotHTML=b=>`<div class="got">${ic(b.t)}<div><b>${esc(b.n)}</b>${T[b.t][0]}, ${b.p} shine</div></div>`;
+function attempt(v){const c=cur(),h=find(c,v);G.last=v;if(!h){beep(170);say(`“${v}” isn’t on the list. Try another.`,true);return}
+ const r=bank[c.id].rows[h[0]];if(G.tries.has(h[0])){say('You already said that one.');return}G.tries.add(h[0]);const t=tier(r[1]),p=T[t][1];
+ if(!G.best||p>G.best.p){G.best={n:r[0],t,p};$('best').innerHTML=gotHTML(G.best);const b=$('bird');b.classList.remove('hop');b.getBoundingClientRect();b.classList.add('hop');beep(...[440,554,659,880,1109,1319].slice(0,t+1));pile([...G.res.map(x=>x.t),t],G.res.length);say(t===5?'As rare as they come.':(h[1]?`Counted as ${r[0]}. `:'')+'Bank it, or hunt for something shinier.');$('bBank').textContent=`Bank ${p} shine`;if(t===5)close()}
+ else say(`${r[0]} is right, but only worth ${p}. Keeping your best.`)}
+function close(time){const c=cur();G.open=false;clearInterval(tick);sun(0,G.clock?Math.min(1,(Date.now()-G.t0)/1000/G.clock):0);const b=G.best||{n:'',t:-1,p:0};G.res.push(b);if(time)say(G.best?'Time. Your best is in the nest.':'Time. Nothing for the nest this round.');else if(!G.best)say('Skipped.');hud();
+ $('f').hidden=$('live').hidden=true;$('after').hidden=false;$('bNext').textContent=G.i+1<G.ids.length?'Next prompt':G.ids.length>1?'See your hoard':'Finish';
+ const rows=bank[c.id].rows,out=[];for(let t=5;t>Math.max(b.t,1);t--){const l=rows.filter(r=>tier(r[1])===t).sort((x,y)=>y[1]-x[1]).slice(0,40);for(let k=0;k<2&&l.length;k++)out.push(l.splice(Math.random()*l.length|0,1)[0])}
+ $('better').innerHTML=out.length?out.map(li).join(''):'<li>You found the top tier. Nothing shines brighter.</li>';$('bAll').textContent=`See all ${rows.length.toLocaleString()}`;$('bAppeal').hidden=!G.last||!!find(c,G.last)}
+const li=r=>{const t=tier(r[1]);return`<li>${ic(t)}<span>${esc(r[0])}</span><em>${T[t][1]}</em></li>`};
+$('f').onsubmit=e=>{e.preventDefault();const v=$('guess').value.trim();if(!v||!G?.open)return;attempt(v);$('guess').value=''};
+$('bBank').onclick=()=>close();
+$('bNext').onclick=()=>{G.i++;G.i<G.ids.length?ask():finish()};
+$('bQuit').onclick=()=>{G=null;view('home')};
+$('bAppeal').onclick=()=>{const c=cur(),x=G.last;(store.extra[c.id]=store.extra[c.id]||[]).push(x);save();const B=bank[c.id];B.rows.push([x,30]);B.m.set(norm(x),B.rows.length-1);if(T[3][1]>G.res[G.i].p)G.res[G.i]={n:x,t:3,p:50};$('best').innerHTML=gotHTML(G.res[G.i]);hud();pile(G.res.map(r=>r.t),G.i);$('bAppeal').hidden=true;say('Added to your list as a Ring. It will count from now on.')};
+function finish(){const s=total(),n=G.ids.length;if(n>1){store.flights++;store.best=Math.max(store.best,Math.round(s/n));if(G.mode==='daily'&&store.daily[today()]==null)store.daily={[today()]:s};save()}
+ view('end');pile(G.res.map(r=>r.t));$('endT').textContent=`${s} shine`;$('endN').textContent=`Out of a possible ${n*100}. ${s>=n*70?'A hoard to swoop for.':s>=n*40?'Plenty of glint in that nest.':'A cosy pile of buttons. Go stranger next time.'}`;
+ $('recap').innerHTML=G.res.map((r,i)=>`<li>${r.t<0?'<span class="tr" style="flex:none"></span>':ic(r.t)}<span><b>${esc(r.n||'No answer')}</b><br><small class="soft">${esc(cats.find(c=>c.id===G.ids[i]).prompt)}</small></span><em>${r.p}</em></li>`).join('')}
+$('bAgain').onclick=()=>start(G.mode,G.mode==='drill'?G.ids:G.mode==='daily'?G.ids:null);$('bHome').onclick=()=>view('home');
+$('bCopy').onclick=async()=>{const t=`Magpie, ${total()} of ${G.ids.length*100} shine\n${G.res.map(r=>r.t<0?'▫️':EM[r.t]).join('')}`;try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Copied'}catch(e){$('endN').textContent=t}setTimeout(()=>$('bCopy').textContent='Copy result',1800)};
+$('bDaily').onclick=()=>start('daily');$('bFree').onclick=()=>start('free');
+
+/* study */
+$('bStudy').onclick=()=>{from='home';catList()};$('bAll').onclick=()=>{from='play';ansList(cur().id)};
+$('bBack').onclick=()=>{if(from==='play'&&G){$('study').hidden=true;$('play').hidden=false;document.body.classList.add('playing');scrollTo(0,0)}else if(open)catList();else view('home')};
+function catList(){open=null;view('study');$('stT').textContent='Study';$('catv').hidden=false;$('ansv').hidden=true;drawCats()}
+function drawCats(){const q=$('qc').value.toLowerCase();$('cats').innerHTML=cats.filter(c=>(c.prompt+' '+(names[c.topic]||'')).toLowerCase().includes(q)).map(c=>`<button type="button" data-id="${esc(c.id)}">${esc(c.prompt)}<small>${c.n.toLocaleString()} answers</small></button>`).join('')||'<p>No prompts match that.</p>'}
+$('qc').oninput=drawCats;$('cats').onclick=e=>{const b=e.target.closest('button');if(b)ansList(b.dataset.id)};
+async function ansList(id){open=id;const c=cats.find(c=>c.id===id);view('study');$('stT').textContent=c.prompt;$('catv').hidden=true;$('ansv').hidden=false;$('bDrill').hidden=from==='play';$('qa').value='';$('ans').innerHTML='';$('ansN').textContent='Loading…';try{await load(id)}catch(e){$('ansN').textContent='That list didn’t load. Go back and try again.';return}$('ansN').textContent=`${bank[id].rows.length.toLocaleString()} accepted answers, rarest first. ${c.note||''}`;shown=100;drawAns()}
+function drawAns(){const q=norm($('qa').value),l=bank[open].rows.filter(r=>!q||norm(r[0]).includes(q)||(r[2]||[]).some(a=>norm(a).includes(q))).sort((a,b)=>tier(b[1])-tier(a[1])||b[1]-a[1]);$('ans').innerHTML=l.slice(0,shown).map(li).join('')||'<li>Not on the list.</li>';$('bMore').hidden=l.length<=shown}
+$('qa').oninput=()=>{shown=100;drawAns()};$('bMore').onclick=()=>{shown+=200;drawAns()};$('bDrill').onclick=()=>start('drill',[open]);
+addEventListener('claude:export',e=>{if(open&&bank[open]&&!$('study').hidden)e.detail.setRows('#ans',bank[open].rows.map(r=>({Answer:r[0],Tier:T[tier(r[1])][0]})))});
+
+/* boot */
+async function boot(s){try{cats=await(await fetch('data/index.json')).json()}catch(e){$('bankNote').textContent='The answer lists didn’t load. Reload to try again.';return}
+ $('bankNote').textContent=`${cats.length} prompts, ${cats.reduce((a,c)=>a+c.n,0).toLocaleString()} answers to drill or browse`;$('credit').textContent='Magpie is an original game with its own prompts and answer lists. Data from '+[...new Set(cats.flatMap(c=>(c.source||'').split(/;\s*/).map(x=>x.replace(/^curated for Magpie$|^original compilation$|^curated .*additions$/i,'')).filter(Boolean)))].join('; ')+'.';home();
+ if(s?.G){G=s.G;view('play');try{await Promise.all(G.ids.map(load));ask()}catch(e){view('home')}}}
+window.claude?.hot?.snapshot(()=>({G:G&&!$('play').hidden&&G.i<G.ids.length?{mode:G.mode,ids:G.ids,i:Math.min(G.res.length,G.ids.length-1),res:G.res.slice(0,G.ids.length-1),clock:G.clock}:null}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+window.__t={find,load,cats:()=>cats,G:()=>G,bank};
+}</script></body></html>

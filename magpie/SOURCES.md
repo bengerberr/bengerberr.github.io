@@ -1,0 +1,115 @@
+# Magpie
+
+An original rare-answer trivia game. Prompts, art, code and scoring are its own.
+
+Answer lists in `data/` were compiled from the open sources below plus hand additions. Personal, non-commercial use. Lists drawn from ODbL sources (OpenStreetMap contributors, mledoze/countries, OpenFlights) stay under the ODbL. Some fish names come from FishBase (understood to be CC BY-NC), and a few smaller lists had no stated licence, so check these before any commercial use.
+
+- AgeDataset (CC BY 4.0)
+- AgeDataset (CC BY 4.0, from Wikidata)
+- AmphibiaWeb taxonomy archive (CC BY), all-the-species npm / GBIF vernacular names (CC BY 4.0), SSAR North American names database (GPL-3), WordNet 3.1
+- Billboard Hot 100 via utdata/rwd-billboard-data (chart facts)
+- Billboard Hot 100 via utdata/rwd-billboard-data (chart facts), TidyTuesday Spotify songs (CC0), hand-compiled
+- Billboard Hot 100 via utdata/rwd-billboard-data (chart facts), hand-compiled
+- BoardGameGeek via TidyTuesday (attribution to BGG), corpora (CC0), hand-compiled
+- Cornell Lab taxonomy), all-the-species npm / GBIF vernacular names (CC BY 4.0)
+- DLu/oscar_data (public facts)
+- DavidNCamelo/Olympic-Games-DataScraping
+- ENABLE word list (public domain)
+- ESPNcricinfo/Cricsheet facts)
+- Ergast via tidytuesday (CC0), extended by hand to 2026
+- FishBase common names via janelleshane/fish-common-names (FishBase CC BY-NC), all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1
+- Folger character list via taylor-arnold/fds-py, hand-compiled
+- GeoNames via all-the-cities (CC BY 4.0)
+- Hipo/university-domains-list (MIT)
+- IBDB/Wikipedia/Playbill facts, mixed terms), hand-compiled
+- IBDB/Wikipedia/Playbill facts, mixed terms), hand-compiled, Wikidata (CC0)
+- ISO 639-3 via iso-639-3 npm (MIT
+- Kaggle TV Shows on streaming (CC0), Netflix titles (CC0), Wikidata via wikitrivia (CC0), corpora (CC0), hand-compiled
+- KeithGalli/Olympics-Dataset (Olympedia facts)
+- KeithGalli/Olympics-Dataset (Olympedia facts) and original compilation (public-domain facts)
+- LunaticPrakash/yoga-api
+- MIT package)
+- Mammal Diversity Database (repo MIT), all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1
+- Mammal Diversity Database (repo MIT), all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1, eBird taxonomy
+- Mammal Diversity Database (repo MIT), all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1, eBird taxonomy, AmphibiaWeb (CC BY)
+- Mammal Diversity Database (repo MIT), all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1, eBird taxonomy, FishBase names
+- MoMA collection (CC0), Tate collection (CC0), Wikidata (CC0), hand-compiled
+- Natural Earth (public domain)
+- Open Broadway Dataset (peva3
+- Open Opus (public domain), hand-compiled
+- Open Opus (public domain), opera lists from egorras/opera-track, zeroblizero/melodramle, chadkirby/opera-info, hand-compiled
+- OpenFlights airlines.dat (ODbL 1.0)
+- OpenStreetMap via Civic-Perks extracts (ODbL 1.0)
+- Original compilation
+- Original compilation (88 IAU constellations)
+- Original compilation (IAU names)
+- Original compilation (WMO cloud classification terms)
+- Original compilation, WordNet 3.1
+- OurAirports (public domain)
+- RRUFF/IMA mineral list (RRUFF Project, open database), WordNet 3.1
+- SIL data)
+- Smithsonian GVP via TidyTuesday (CC0 repo)
+- Smithsonian Global Volcanism Program via TidyTuesday (CC0 repo)
+- TMDB via Kaggle TMDB_movie_dataset_v11 (TMDB attribution, non-commercial)
+- TMDB via Kaggle TMDB_movie_dataset_v11 (TMDB attribution, non-commercial) + hand-compiled
+- TfL Open Data via tfl-ts (Powered by TfL Open Data
+- UNESCO World Heritage Centre list via @worldwideview/wwv-plugin-unesco-sites (MIT package)
+- US Census surname counts via fivethirtyeight/data (public domain counts, CC BY 4.0 repo)
+- US SSA baby names via us-baby-names (CC0)
+- Wikidata (CC0), DLu/oscar_data, Netflix titles (CC0), hand-compiled
+- Wikidata via anvaka/VivaGraphJS (CC0), corpora (CC0), hand-compiled
+- Wikidata via wikitrivia (CC0), TidyTuesday Steam games (CC0), vgchartz sales data, hand-compiled
+- Wikipedia via prust/wikipedia-movie-data (MIT / CC BY-SA), DLu/oscar_data, Netflix titles (CC0), hand-compiled
+- WordNet (WordNet licence)
+- WordNet 3.1 (WordNet licence)
+- abhionlyone/us-car-models-data
+- all-the-species npm / GBIF vernacular names (CC BY 4.0), SSAR North American names database (GPL-3), WordNet 3.1
+- all-the-species npm / GBIF vernacular names (CC BY 4.0), WordNet 3.1
+- an-array-of-english-words (MIT)
+- checked against osmlab/name-suggestion-index (BSD-3-Clause)
+- checked against tidytuesday grand_slams (CC0)
+- corpora (CC0)
+- corpora (CC0), hand-compiled
+- curated additions
+- curated for Magpie
+- curated international additions
+- d3-celestial (BSD-3)
+- dariusk/corpora (CC0)
+- dariusk/corpora (CC0) and original compilation (public-domain facts)
+- dariusk/corpora (CC0), cat-breeds npm (MIT)
+- dariusk/corpora (CC0), dog-breeds npm (MIT), WordNet 3.1
+- dariusk/corpora (CC0), tejaslodaya dinos.txt, kjanjua26/jurassic-park
+- dariusk/corpora (CC0, from Wikipedia list of sports)
+- eBird/Clements Taxonomy 2019-2026 via auk (GPL-3 package
+- fitzRoy_data and akareen/AFL-Data-Analysis (MIT) from AFL Tables facts
+- github-linguist/linguist (MIT)
+- goodbooks-10k (CC BY-SA 4.0), Wikidata (CC0), hand-compiled
+- google-font-metadata (MIT) listing Google Fonts families
+- hand additions
+- hand-compiled
+- hand-compiled, Open Opus (public domain)
+- jfjelstul/worldcup (CC BY-SA 4.0)
+- jrnold/CDB13 (CC0-style research data, HERO/CDB90)
+- jrnold/acw_battle_data (NPS, public domain)
+- kjhealy/fips-codes, US Census Bureau (public domain)
+- lichess-org/chess-openings (CC0)
+- matthewproctor/australianpostcodes (public domain)
+- matthlavacka/car-list (public repos, facts)
+- michalsn/australian-suburbs (MIT, ABS data CC BY)
+- mledoze/countries (ODbL 1.0)
+- n8barr/automotive-model-year-data
+- openfootball/clubs (CC0)
+- openfootball/worldcup.json (CC0)
+- original compilation
+- original compilation (public-domain facts)
+- priyangsubanerjee/yogism (public repos, facts)
+- rebeccaestes/yoga_api
+- robjhyndman/weird + cricketdata (GPL-3 packages
+- swar/nba_api static player list (MIT)
+- tidytuesday astronauts (CC BY, Mariya Stavnichuk & Tatsuya Corlett), extended by hand to 2026
+- tidytuesday emperors (CC0) and original compilation (public-domain facts)
+- tidytuesday launches used as reference
+- tidytuesday nobel_winners (CC0)
+- tidytuesday nobel_winners (CC0), extended by hand to 2026
+- uselessnrlstats/uselessnrlstats (public repo, Rugby League Project facts)
+- wordfreq for ranking (Apache/CC BY-SA data)
