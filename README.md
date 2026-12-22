@@ -6,6 +6,7 @@ Home screen pages for Ben's Apps Script web apps. iPhones take the icon and name
 |---|---|
 | [/](https://bengerberr.github.io/) | Gerber's Games: home screen hub that opens all the other apps |
 | [/amber-games/](https://bengerberr.github.io/amber-games/) | Amber Games: Mastermind and Words |
+| [/bin-night/](https://bengerberr.github.io/bin-night/) | Bin Night: which bins go out tonight, by address |
 | [/bobble-ball/](https://bengerberr.github.io/bobble-ball/) | Bobble Ball: scores, stats, seasons and the Book of Bobble |
 | [/cricket360/](https://bengerberr.github.io/cricket360/) | Cricket 360 (/cricket360/rsvp, /eoi, /score, /admin). /cricket/ forwards here |
 | [/emperor-scum/](https://bengerberr.github.io/emperor-scum/) | Card Club: Emperor Scum and Golf |
