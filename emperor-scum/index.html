@@ -58,6 +58,12 @@
     };
     var FROM = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
     var app = null, appOrigin = '';
+    // Only listen to the game's own frame (or a frame inside it), not other pages.
+    function fromGame(w) {
+      var game = document.getElementById('game').contentWindow;
+      for (var i = 0; w && i < 8; i++) { if (w === game) return true; if (w === w.parent) return false; w = w.parent; }
+      return false;
+    }
     // Start in the colours from last time, so the edges match before the game has loaded.
     (function () {
       var t = keep.get('cc_theme').split(' ');
@@ -98,7 +104,7 @@
     var theme = document.querySelector('meta[name="theme-color"]');
     function okColour(c) { return typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c); }
     window.addEventListener('message', function (e) {
-      if (!FROM.test(e.origin)) return;
+      if (!FROM.test(e.origin) || !fromGame(e.source)) return;
       var d = e.data || {};
       app = e.source; appOrigin = e.origin;
       if (d.type === 'cc-hello') app.postMessage({ type: 'cc-wrapper', safe: safe(), session: keep.get('cc_session'), pid: keep.get('cc_pid'), room: keep.get('cc_room'), look: keep.get('cc_look') }, appOrigin);
