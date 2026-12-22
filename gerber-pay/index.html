@@ -51,12 +51,13 @@
   </div>
   <script>
     var KEY = 'gerber-pay:app-url';
-    var OK = /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+    var OK = /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/(u\/\d+\/)?s\/[A-Za-z0-9_-]+\/exec$/;
 
     function clean(u) { return String(u || '').trim().replace(/[?#].*$/, '').replace(/\/(dev|exec)?\/?$/, '/exec'); }
     function remember(u) { try { localStorage.setItem(KEY, u); } catch (e) {} }
     function recall() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
 
+    function decode(h) { try { return decodeURIComponent(h); } catch (e) { return h; } }
     function open(u) {
       var f = document.getElementById('app');
       f.src = u;
@@ -64,7 +65,7 @@
       document.getElementById('setup').style.display = 'none';
     }
 
-    var fromHash = location.hash.length > 1 ? clean(decodeURIComponent(location.hash.slice(1))) : '';
+    var fromHash = location.hash.length > 1 ? clean(decode(location.hash.slice(1))) : '';
     var url = OK.test(fromHash) ? fromHash : clean(recall());
     if (OK.test(url)) {
       remember(url);
