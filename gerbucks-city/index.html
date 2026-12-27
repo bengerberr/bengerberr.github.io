@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#6cbf4e">
@@ -30,8 +31,8 @@ button.rose{background:var(--rose);color:#fff;border-color:transparent}
 
 <style>
 #game{position:fixed;inset:0}#game canvas{display:block;width:100%;height:100%}
-#start{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 110%,#ff6a5a 0%,#8a2c7a 28%,#2a1650 55%,#0c0a18 85%);overflow:auto;padding:24px}
-#start .card{max-width:640px;width:100%;text-align:center}
+#start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 110%,#ff6a5a 0%,#8a2c7a 28%,#2a1650 55%,#0c0a18 85%);overflow:auto;padding:24px}
+#start .startcard{max-width:640px;width:100%;text-align:center;margin:auto}
 #start .coin{width:120px;height:120px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffcf5a 35%,#c98a12 80%);box-shadow:0 0 60px rgba(255,207,90,.55),inset 0 -6px 0 rgba(0,0,0,.2);font:800 64px Sora;color:#7a4c00;animation:spin 4s ease-in-out infinite}
 @keyframes spin{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg)}}
 #start h1{font-size:clamp(40px,7vw,64px);font-weight:800;letter-spacing:-.02em}
@@ -43,7 +44,7 @@ button.rose{background:var(--rose);color:#fff;border-color:transparent}
 #loadmsg{margin-top:12px;color:var(--dim);font-size:13px}
 </style>
 <div id="game"></div>
-<div id="start"><div class="card">
+<div id="start"><div class="startcard">
   <div class="coin">₲</div>
   <h1>GerBucks <span>City</span></h1>
   <p class="tag">Start with ₲100. Build, bet and trade your way to a billion.</p>
@@ -135,6 +136,29 @@ button.rose{background:var(--rose);color:#fff;border-color:transparent}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .small{font-size:13px;color:var(--dim)}
+
+/* touch controls */
+html,body{overscroll-behavior:none;touch-action:none}#game canvas{touch-action:none}
+#tui{position:fixed;inset:0;pointer-events:none;z-index:15;display:none}
+#ovl,#panel{touch-action:pan-y}
+.tb{pointer-events:auto;display:grid;place-items:center;border-radius:50%;width:64px;height:64px;min-height:0;padding:0;background:rgba(16,13,34,.5);border:2px solid rgba(255,255,255,.4);color:#fff;font:700 13px Inter,sans-serif;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .08s}
+.tb.big{width:86px;height:86px;font-size:15px;background:rgba(60,242,192,.4)}
+.tb.press{transform:scale(.9);background:rgba(255,255,255,.35)}
+.tb.on{background:var(--gold);color:#2a1d00;border-color:transparent}
+.tb.sm{width:auto;height:38px;border-radius:19px;padding:0 14px;font-size:12px}
+#tbtns{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:12px;align-items:end;justify-items:center}
+#tAct{grid-column:1/3;width:auto;max-width:46vw;height:50px;border-radius:25px;padding:0 20px;background:var(--mint);color:#06231b;border:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ttop{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 86px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#joyb{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);opacity:.5;pointer-events:none}
+#joyb.on{opacity:1}
+#joyk{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+body.touch #hint,body.touch #prompt,body.touch #clickhint,body.touch #dot{display:none!important}
+@media(max-height:500px){#ttop{flex-direction:row;top:calc(8px + env(safe-area-inset-top));right:50%;transform:translateX(50%)}body.touch #toasts{top:56px!important}}
+body.touch #toasts{right:50%;transform:translateX(50%);top:calc(env(safe-area-inset-top) + 84px);align-items:center}
+body.touch #wallet{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left))}
+body.touch #goal{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+@media(max-width:760px),(max-height:500px){#wallet{padding:8px 12px;min-width:0}#money{font-size:24px}#wallet .sub{font-size:11px}#goal{width:auto;min-width:0;padding:8px 12px}#goal .row{font-size:11px;gap:10px}#goal .bar{margin:5px 0 4px}
+ #ovl{padding:8px}#panel{padding:14px;max-height:calc(100vh - 16px)}#panel .head h2{font-size:22px}#panel .head p{font-size:12px}.card{width:52px;height:76px;font-size:16px;padding:4px 6px}.card .s{font-size:22px}.hand{min-height:80px}.msg{font-size:19px}#start h1{font-size:38px}#start .coin{width:84px;height:84px;font-size:44px}}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.sitem{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}.sitem.on{border-color:var(--gold)}.sitem .ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font:800 18px Sora;color:#15131f}
 .rgrid{grid-template-columns:minmax(0,280px) minmax(0,1fr)}@media(max-width:860px){.rgrid{grid-template-columns:minmax(0,1fr)}.rgrid canvas{max-width:200px!important}}
 </style>
@@ -197,10 +221,11 @@ function addMoney(n,why){S.money+=n;if(why&&S.stats[why]!==undefined)S.stats[why
 
 // ================= RENDERER =================
 if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
-const HIGH=S.gfx!=='low';
+const TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches);
+const HIGH=S.gfx?S.gfx!=='low':!TOUCH;
 const W=()=>innerWidth,H=()=>innerHeight;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,HIGH?1.5:1));renderer.setSize(W(),H());
+renderer.setPixelRatio(Math.min(devicePixelRatio,HIGH?1.5:(TOUCH?1.3:1)));renderer.setSize(W(),H());
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=HIGH?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -885,7 +910,7 @@ function exitCar(){if(!DRIVE.on)return;DRIVE.on=false;const rx=Math.cos(DRIVE.ya
   if(DRIVE.osc){try{DRIVE.osc.stop();}catch(e){}DRIVE.osc=null;}}
 function toggleDrive(){if(DRIVE.on)exitCar();else enterCar();}
 function updateDriving(dt){const c=CARS[S.eq.car];if(!c){exitCar();return;}
-  const thr=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),st=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);const boost=keys.ShiftLeft||keys.ShiftRight;const max=c.max*(boost?1.35:1);
+  let thr=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),st=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);if(JOY.active){thr=Math.abs(JOY.y)>.2?-JOY.y:0;st=-JOY.x;}const boost=keys.ShiftLeft||keys.ShiftRight;const max=c.max*(boost?1.35:1);
   if(thr>0)DRIVE.v+=c.acc*(boost?1.5:1)*dt*(DRIVE.v<0?3:1);else if(thr<0)DRIVE.v-=(DRIVE.v>0?c.acc*2.2:c.acc*.7)*dt;else DRIVE.v*=Math.pow(.5,dt);
   if(keys.Space)DRIVE.v*=Math.pow(.02,dt);DRIVE.v=Math.max(-12,Math.min(max,DRIVE.v));if(Math.abs(DRIVE.v)<.05&&!thr)DRIVE.v=0;
   const sv=Math.abs(DRIVE.v);DRIVE.yaw+=st*dt*2.3*Math.min(1,sv/5)*(1-Math.min(.45,sv/120))*Math.sign(DRIVE.v||1);
@@ -972,7 +997,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 const cvs=renderer.domElement;
 function lock(){if(uiOpen||!started)return;audio();try{const r=cvs.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
 cvs.addEventListener('mousedown',()=>{lock();});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cvs;$('clickhint').style.display=(!locked&&started&&!uiOpen&&!paused)?'block':'none';$('dot').style.display=locked&&firstPerson?'block':'none';
+document.addEventListener('pointerlockchange',()=>{if(TOUCH)return;locked=document.pointerLockElement===cvs;$('clickhint').style.display=(!locked&&started&&!uiOpen&&!paused)?'block':'none';$('dot').style.display=locked&&firstPerson?'block':'none';
   if(!locked&&started&&!uiOpen)openPause();});
 let dragging=false;cvs.addEventListener('mousedown',()=>dragging=true);addEventListener('mouseup',()=>dragging=false);
 addEventListener('mousemove',e=>{if(!started||uiOpen)return;if(locked||dragging)DRIVE.lastMouse=performance.now();if(locked||dragging){const s=.0022*S.sens;camYaw-=e.movementX*s;camPitch=Math.max(-.6,Math.min(1.25,camPitch+e.movementY*s));}});
@@ -1002,12 +1027,12 @@ function collide(p){let ground=0;for(const c of colliders){
 const tmpV=new THREE.Vector3();const ray=new THREE.Raycaster();
 function lerpAng(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t;}
 function updatePlayer(dt){
-  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let jm=1;if(JOY.active){f=-JOY.y;s=JOY.x;jm=Math.min(1,Math.hypot(f,s));}
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);
   let wx=fx*f+rx*s,wz=fz*f+rz*s;const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
   const sprint=keys.ShiftLeft||keys.ShiftRight,walk=keys.ControlLeft||keys.AltLeft||keys.KeyC;const run=sprint;const spd=S.eq.board?(walk?6:sprint?28:18):(walk?4.2:sprint?17:10);P.sprinting=sprint&&wl>0;
   const acc=P.onGround?(wl?(sprint?60:50):38):16;
-  const tx=wx*spd,tz=wz*spd;let dvx=tx-P.vel.x,dvz=tz-P.vel.z;const dl=Math.hypot(dvx,dvz),mx=acc*dt;if(dl>mx){dvx*=mx/dl;dvz*=mx/dl;}P.vel.x+=dvx;P.vel.z+=dvz;
+  const tx=wx*spd*jm,tz=wz*spd*jm;let dvx=tx-P.vel.x,dvz=tz-P.vel.z;const dl=Math.hypot(dvx,dvz),mx=acc*dt;if(dl>mx){dvx*=mx/dl;dvz*=mx/dl;}P.vel.x+=dvx;P.vel.z+=dvz;
   if(keys.Space&&P.onGround){P.vel.y=11.5;P.onGround=false;tone(520,.08,'triangle',.035,0,780);}
   P.vel.y-=28*dt;
   P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;P.pos.y+=P.vel.y*dt;
@@ -1026,7 +1051,7 @@ function updatePlayer(dt){
   blob.position.set(P.pos.x,g+.08,P.pos.z);const sc=Math.max(.3,1-(P.pos.y-g)*.12);blob.scale.set(sc,sc,sc);}
 const camPos=new THREE.Vector3(),camTarget=new THREE.Vector3(),camLook=new THREE.Vector3();
 function updateCamera(dt){
-  const hsp=Math.hypot(P.vel.x,P.vel.z);const fovT=58+Math.min(12,Math.max(0,hsp-9)*1.4);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*(1-Math.exp(-6*dt));camera.updateProjectionMatrix();}
+  const hsp=Math.hypot(P.vel.x,P.vel.z);const fovT=(camera.aspect<1?70:58)+Math.min(12,Math.max(0,hsp-9)*1.4);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*(1-Math.exp(-6*dt));camera.updateProjectionMatrix();}
   camTarget.set(P.pos.x,P.pos.y+1.85,P.pos.z);
   if(firstPerson){camera.position.set(P.pos.x,P.pos.y+2.15,P.pos.z);const lx=-Math.sin(camYaw)*Math.cos(camPitch),ly=-Math.sin(camPitch),lz=-Math.cos(camYaw)*Math.cos(camPitch);camera.lookAt(camera.position.x+lx,camera.position.y+ly,camera.position.z+lz);camPos.copy(camera.position);return;}
   const cp=Math.cos(camPitch);tmpV.set(Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp);
@@ -1051,7 +1076,7 @@ const panel=$('panel');let onClose=null;
 function openPanel(title,sub,body,accent){uiOpen=true;for(const k in keys)keys[k]=false;if(document.pointerLockElement)document.exitPointerLock();
   panel.innerHTML=`<div class="head"><div><h2 style="color:${accent||'var(--ink)'}">${title}</h2><p>${sub}</p></div><div style="display:flex;gap:12px;align-items:center"><span class="wal">${fmt(S.money)}</span><button id="xbtn" aria-label="Close">✕</button></div></div><div id="pbody">${body}</div>`;
   $('ovl').style.display='grid';$('prompt').style.display='none';$('clickhint').style.display='none';$('xbtn').onclick=()=>{closePanel();lock();};}
-function closePanel(){panelKey=null;if(onClose){const f=onClose;onClose=null;f();}uiOpen=false;paused=false;$('ovl').style.display='none';$('clickhint').style.display=locked?'none':'block';save();}
+function closePanel(){panelKey=null;if(onClose){const f=onClose;onClose=null;f();}uiOpen=false;paused=false;$('ovl').style.display='none';$('clickhint').style.display=(locked||TOUCH)?'none':'block';save();}
 function openPause(){paused=true;openPanel('Paused','Your progress saves automatically in this browser.',`
   <div class="grid2"><div>
    <h3 style="font-size:18px;margin-bottom:10px">Settings</h3>
@@ -1258,6 +1283,38 @@ function renderStocks(){const rows=STOCKS.map((s,i)=>{const p=S.prices[i],h=S.hi
     S.money-=q*p;S.hold[s.t]=(S.hold[s.t]||0)+q;S.hold[s.t+'_cb']=(S.hold[s.t+'_cb']||0)+q*p;SFX.coin();updateHUD();renderStocks();});
   document.querySelectorAll('#stk [data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s,s=STOCKS[i],p=S.prices[i],own=S.hold[s.t]||0;let q=ST.qty==='Max'?own:Math.min(ST.qty,own);if(q<1)return;
     const cb=(S.hold[s.t+'_cb']||0)*q/own;S.money+=q*p;S.stats.stocks+=q*p-cb;S.hold[s.t]=own-q;S.hold[s.t+'_cb']=(S.hold[s.t+'_cb']||0)-cb;SFX.coin();updateHUD();renderStocks();});}
+
+// ================= TOUCH CONTROLS =================
+const JOY={active:false,x:0,y:0,id:null,ox:0,oy:0};const LOOK={id:null,lx:0,ly:0};const TUI={};
+function showJoy(on){const b=$('joyb');if(!b)return;if(!on){b.classList.remove('on');b.style.left='calc(28px + env(safe-area-inset-left))';b.style.top='';b.style.bottom='calc(36px + env(safe-area-inset-bottom))';$('joyk').style.transform='';return;}
+  b.classList.add('on');b.style.bottom='';b.style.left=(JOY.ox-60)+'px';b.style.top=(JOY.oy-60)+'px';$('joyk').style.transform=`translate(${JOY.x*42}px,${JOY.y*42}px)`;}
+if(TOUCH){document.body.classList.add('touch');
+ const ui=document.createElement('div');ui.id='tui';ui.innerHTML=`<div id="joyb"><div id="joyk"></div></div>
+  <div id="tbtns"><button id="tAct" class="tb">Use</button><button id="tDrive" class="tb">Drive</button><button id="tRun" class="tb">Run</button><button id="tJump" class="tb big">Jump</button></div>
+  <div id="ttop"><button id="tMenu" class="tb sm">Menu</button><button id="tShop" class="tb sm">Shop</button><button id="tPhone" class="tb sm">Phone</button><button id="tCam" class="tb sm">View</button></div>`;
+ document.body.appendChild(ui);showJoy(false);
+ const cv=renderer.domElement;
+ cv.addEventListener('touchstart',e=>{if(!started||uiOpen)return;e.preventDefault();audio();for(const t of e.changedTouches){if(t.clientX<innerWidth*.45&&JOY.id===null){JOY.id=t.identifier;JOY.ox=t.clientX;JOY.oy=t.clientY;JOY.active=true;JOY.x=JOY.y=0;showJoy(true);}else if(LOOK.id===null){LOOK.id=t.identifier;LOOK.lx=t.clientX;LOOK.ly=t.clientY;}}},{passive:false});
+ cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){
+   if(t.identifier===JOY.id){const R=55;let dx=t.clientX-JOY.ox,dy=t.clientY-JOY.oy;const l=Math.hypot(dx,dy);if(l>R){JOY.ox+=dx-dx/l*R;JOY.oy+=dy-dy/l*R;dx=t.clientX-JOY.ox;dy=t.clientY-JOY.oy;}
+     JOY.x=dx/R;JOY.y=dy/R;if(Math.hypot(JOY.x,JOY.y)<.15){JOY.x=JOY.y=0;}showJoy(true);}
+   else if(t.identifier===LOOK.id){const s=.006*S.sens;camYaw-=(t.clientX-LOOK.lx)*s;camPitch=Math.max(-.6,Math.min(1.25,camPitch+(t.clientY-LOOK.ly)*s*.8));LOOK.lx=t.clientX;LOOK.ly=t.clientY;DRIVE.lastMouse=performance.now();}}},{passive:false});
+ const end=e=>{for(const t of e.changedTouches){if(t.identifier===JOY.id){JOY.id=null;JOY.active=false;JOY.x=JOY.y=0;showJoy(false);}if(t.identifier===LOOK.id)LOOK.id=null;}};
+ cv.addEventListener('touchend',end);cv.addEventListener('touchcancel',end);
+ const hold=(id,down,up)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();audio();b.classList.add('press');down();},{passive:false});
+   const u=e=>{e.preventDefault();b.classList.remove('press');if(up)up();};b.addEventListener('touchend',u);b.addEventListener('touchcancel',u);b.addEventListener('click',e=>e.preventDefault());};
+ hold('tJump',()=>{keys.Space=true;},()=>{keys.Space=false;});
+ let runOn=false;hold('tRun',()=>{runOn=!runOn;keys.ShiftLeft=runOn;$('tRun').classList.toggle('on',runOn);});
+ hold('tAct',()=>{if(nearAct&&!DRIVE.on){for(const k in keys)if(k!=='ShiftLeft')keys[k]=false;nearAct.fn();}});
+ hold('tDrive',()=>toggleDrive());
+ hold('tMenu',()=>openPause());hold('tShop',()=>openShop());hold('tPhone',()=>openPhone());hold('tCam',()=>{firstPerson=!firstPerson;});
+ const c=document.querySelector('#start .ctrl');if(c)c.innerHTML=[['Left thumb','Drag to move'],['Right thumb','Swipe to look'],['Jump','Tap, or hold with a jetpack'],['Run','Tap to toggle sprint'],['Use','Appears near games and shops'],['Menu','Pause, settings and more']].map(([a,b])=>`<div><span class="kbd">${a}</span> ${b}</div>`).join('');}
+function setT(id,prop,v){const k=id+prop;if(TUI[k]===v)return;TUI[k]=v;const el=$(id);if(!el)return;if(prop==='text')el.textContent=v;else el.style.display=v;}
+function updateTouchUI(){if(!TOUCH)return;const show=started&&!uiOpen;setT('tui','disp',show?'block':'none');if(!show){if(JOY.active){JOY.active=false;JOY.id=null;JOY.x=JOY.y=0;showJoy(false);}LOOK.id=null;keys.Space=false;return;}
+  const act=nearAct&&!DRIVE.on;setT('tAct','disp',act?'grid':'none');setT('tAct','text',act?nearAct.label:'');
+  setT('tDrive','disp',S.eq&&S.eq.car?'grid':'none');setT('tDrive','text',DRIVE.on?'Exit car':'Drive');
+  setT('tJump','text',DRIVE.on?'Brake':(S.eq&&S.eq.jet?'Jump / Fly':'Jump'));setT('tPhone','disp',S.own&&S.own.phone?'grid':'none');}
+const _tuiLoop=()=>{try{updateTouchUI();}catch(e){}requestAnimationFrame(_tuiLoop);};if(TOUCH)requestAnimationFrame(_tuiLoop);
 
 // ================= GAME LOOP =================
 let last=performance.now(),acc1=0,acc2=0,acc5=0,dropT=0,tickOff=0,lastTk=0;
