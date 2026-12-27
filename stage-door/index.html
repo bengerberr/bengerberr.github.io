@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Stage Door</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Cast and crew sign-in.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#101216">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Stage Door">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:title" content="Stage Door">
+  <meta property="og:description" content="Cast and crew sign-in.">
+  <meta property="og:image" content="https://bengerberr.github.io/stage-door/icon-512.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #101216; }
+    iframe { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #101216; }
+    #safe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  </style>
+</head>
+<body>
+  <!-- Home screen wrapper: gives the Apps Script app its icon and a short address for the QR codes, remembers who's
+       using this phone (iPhones forget things kept inside a frame), and keeps a tablet's screen awake.
+       The manifest has no start_url on purpose, so a door added to a home screen opens that door. -->
+  <iframe id="app" title="Stage Door" allow="clipboard-write; web-share; fullscreen; screen-wake-lock"></iframe>
+  <div id="safe"></div>
+  <script>
+    var APP = 'https://script.google.com/macros/s/AKfycbweAd8CNCssOimx4zqvs8yrgJmd6thMgp_yYUtm9AAoUS4JgRN_17mVyOwJ_-t_DHW6Fw/exec';
+    if (APP.indexOf('https://script.google.com/') === 0) document.getElementById('app').src = APP + location.search;
+
+    var FROM = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
+    var app = null, appOrigin = '', wake = null, wantAwake = false;
+    function safe() {
+      var cs = getComputedStyle(document.getElementById('safe'));
+      return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0,
+        l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0 };
+    }
+    function awake(on) {
+      wantAwake = on;
+      if (on && navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }, function () { });
+      if (!on && wake) { wake.release(); wake = null; }
+    }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && wantAwake) awake(true); });
+    window.addEventListener('resize', function () { setTimeout(function () { if (app) app.postMessage({ type: 'sd-safe', safe: safe() }, appOrigin); }, 120); });
+    // Every Apps Script page by anyone comes from googleusercontent.com, so also check the message is from inside our own frame.
+    function fromOurApp(w) {
+      var frame = document.getElementById('app').contentWindow;
+      for (var n = 0; w && n < 10; n++) { if (w === frame) return true; if (w === w.parent) return false; w = w.parent; }
+      return false;
+    }
+    window.addEventListener('message', function (e) {
+      if (!FROM.test(e.origin) || !fromOurApp(e.source)) return;
+      var d = e.data || {};
+      app = e.source; appOrigin = e.origin;
+      if (d.type === 'sd-hello') { var doc = ''; try { doc = localStorage.getItem('stage-door') || ''; } catch (x) { } app.postMessage({ type: 'sd-wrapper', safe: safe(), doc: doc }, appOrigin); }
+      if (d.type === 'sd-keep' && typeof d.doc === 'string') try { localStorage.setItem('stage-door', d.doc); } catch (x) { }
+      if (d.type === 'sd-awake') awake(!!d.on);
+    });
+  </script>
+</body>
+</html>

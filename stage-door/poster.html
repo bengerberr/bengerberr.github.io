@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Sign-in posters</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <style>
+    @page { size: A4 portrait; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9eaed; color: #111; font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
+    .tools { max-width: 760px; margin: 0 auto; padding: 22px 18px 6px; }
+    .tools button { min-height: 48px; padding: 10px 22px; border: 0; border-radius: 12px; background: #111; color: #fff; font: inherit; font-weight: 650; }
+    .tools p { margin: 12px 0 0; }
+    .page { background: #fff; max-width: 760px; margin: 18px auto; padding: 48px 28px; border-radius: 10px; text-align: center; break-after: page; }
+    .page:last-child { break-after: auto; }
+    h1 { font-size: 58px; line-height: 1.05; letter-spacing: -.02em; margin: 0 0 14px; }
+    h2 { font-size: 28px; font-weight: 550; line-height: 1.25; margin: 0 0 28px; overflow-wrap: anywhere; }
+    .qr { width: min(100%, 430px); margin: 0 auto 26px; }
+    .qr svg { display: block; width: 100%; height: auto; }
+    .page p { font-size: 22px; margin: 0; }
+    .setup h1 { font-size: 34px; }
+    .setup .qr { width: min(100%, 260px); }
+    .setup p { font-size: 18px; }
+    @media (max-width: 560px) { h1 { font-size: 40px; } h2 { font-size: 22px; } .page { margin: 14px 12px; padding: 30px 18px; } .page p { font-size: 18px; } }
+    @media print {
+      body { background: #fff; } .tools { display: none; }
+      .page { margin: 0; padding: 12mm 0 0; max-width: none; border-radius: 0; }
+      h1 { font-size: 62pt; } h2 { font-size: 24pt; } .qr { width: 125mm; } .page p { font-size: 18pt; }
+      .setup h1 { font-size: 30pt; } .setup .qr { width: 80mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="tools"><button type="button" onclick="window.print()">Print posters</button><p id="note"></p></div>
+  <div id="pages"></div>
+  <script src="../qrcode.min.js"></script>
+  <script>
+    // The show and its doors come in after the #, which never leaves this device.
+    (function () {
+      var x, box = document.getElementById('pages'), note = document.getElementById('note');
+      try { x = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) { }
+      if (!x || !/^[a-z0-9]{6,20}$/.test(x.s) || !Array.isArray(x.d)) { note.textContent = 'Open this from the Doors page in Stage Door.'; document.querySelector('button').hidden = true; return; }
+      function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+      var doors = x.d.filter(function (d) { return Array.isArray(d) && /^[a-z0-9]{4,20}$/.test(d[1]); }), tablets = doors.filter(function (d) { return d[2]; });
+      note.textContent = 'One page per door.' + (tablets.length ? ' The last ' + (tablets.length > 1 ? tablets.length + ' pages are' : 'page is') + ' for setting up a tablet, so don\'t put ' + (tablets.length > 1 ? 'those' : 'that one') + ' on the wall.' : '');
+      document.title = String(x.n || 'Stage Door') + ' sign-in posters';
+      doors.filter(function (d) { return !d[2]; }).concat(tablets).forEach(function (d) {
+        var p = el('section', '', 'page' + (d[2] ? ' setup' : '')), q = el('div', '', 'qr');
+        var url = location.origin + location.pathname.replace(/[^\/]*$/, '') + '?s=' + x.s + '&d=' + d[1], c = qrcode(0, 'M');
+        c.addData(url); c.make();
+        q.innerHTML = c.createSvgTag({ cellSize: 8, margin: 16, scalable: true });
+        p.appendChild(el('h1', d[2] ? 'Tablet setup' : 'Sign in and out here'));
+        p.appendChild(el('h2', String(x.n || '') + ' · ' + String(d[0] || '')));
+        p.appendChild(q);
+        p.appendChild(el('p', d[2] ? 'Scan with the tablet, then tap Share and Add to Home Screen.' : 'Scan with your phone camera.'));
+        p.appendChild(el('p', d[2] ? 'Not for the wall.' : 'First time? Pick your name and your phone will remember you.'));
+        box.appendChild(p);
+      });
+    })();
+  </script>
+</body>
+</html>

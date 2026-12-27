@@ -15,6 +15,7 @@ Home screen pages for Ben's Apps Script web apps. iPhones take the icon and name
 | [/magpie/](https://bengerberr.github.io/magpie/) | Magpie: original rare-answer trivia, 219 prompts (the whole game lives here, not a wrapper) |
 | [/gerber-pay/](https://bengerberr.github.io/gerber-pay/) | Gerber Pay (private: the app link is never stored here) |
 | [/six-at-six/](https://bengerberr.github.io/six-at-six/) | 6 for 6: six habits for six months, progress photos and stop motion |
+| [/stage-door/](https://bengerberr.github.io/stage-door/) | Stage Door: cast and crew sign-in, several shows at once |
 | [/stagescript/](https://bengerberr.github.io/stagescript/) | Stagescript prompt book |
 
 The source for each page lives with its app in the private `apps` repo (`<app>/home/`) and is copied here.
