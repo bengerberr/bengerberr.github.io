@@ -219,13 +219,14 @@
 
 <script>
 (function () {
-  var HUB_VERSION = '2026-12-22a';   // change this whenever the hub is updated, so open copies offer the update
+  var HUB_VERSION = '2026-12-28a';   // change this whenever the hub is updated, so open copies offer the update
   var GH = 'https://bengerberr.github.io/';
   var GAS = 'https://script.google.com/macros/s/';
 
   // open: 'hub' shows the app inside Gerber's Games (tap the bubble to come back),
   //       'safari' opens it in Safari, 'app' hands the link to another app (Pythonista).
   var BUILT_IN = [
+    { id: 'gerbucks-city', name: 'GerBucks',     section: 'Games',   url: GH + 'gerbucks-city/', icon: GH + 'gerbucks-city/icon-180.png', bar: '#b8dcff' },
     { id: 'lumen-vale',  name: 'Lumen Vale',     section: 'Games',   url: GH + 'lumen-vale/',   icon: GH + 'lumen-vale/icon-180.png',   bar: '#0d1b20' },
     { id: 'magpie',      name: 'Magpie',         section: 'Games',   url: GH + 'magpie/',       icon: GH + 'magpie/icon-180.png',       bar: '#f39a8b' },
     { id: 'card-club',   name: 'Card Club',      section: 'Games',   url: GH + 'emperor-scum/', icon: GH + 'emperor-scum/icon-180.png', bar: '#0a4229' },
