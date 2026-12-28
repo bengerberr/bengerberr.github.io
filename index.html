@@ -219,7 +219,7 @@
 
 <script>
 (function () {
-  var HUB_VERSION = '2026-12-28a';   // change this whenever the hub is updated, so open copies offer the update
+  var HUB_VERSION = '2026-12-29a';   // change this whenever the hub is updated, so open copies offer the update
   var GH = 'https://bengerberr.github.io/';
   var GAS = 'https://script.google.com/macros/s/';
 
@@ -805,6 +805,23 @@
     try { document.execCommand('copy'); } catch (e) {}
     ta.remove(); return Promise.resolve();
   }
+  // Your home screen pages wrap a Google Apps Script app. This digs out that script.google.com link,
+  // so you can copy it as well as the github.io one.
+  var scriptLinks = {};
+  function findScriptLink(a, link) {
+    var GAS_RE = /https:\/\/script\.google\.com\/(?:a\/[^\/'"\s]+\/)?macros\/s\/[\w-]+\/exec/;
+    if (GAS_RE.test(a.url)) return Promise.resolve('');          // already a script.google link: plain Copy link does it
+    if (link.indexOf(GH) !== 0) return Promise.resolve('');
+    if (scriptLinks[a.id] != null) return Promise.resolve(scriptLinks[a.id]);
+    try {   // Gerber Pay keeps its link on the phone, not in the page
+      var kept = localStorage.getItem(a.id + ':app-url');
+      if (kept && GAS_RE.test(kept)) return Promise.resolve(scriptLinks[a.id] = kept.match(GAS_RE)[0]);
+    } catch (e) {}
+    return fetch(link, { cache: 'no-store' }).then(function (res) { return res.ok ? res.text() : ''; })
+      .then(function (html) { var m = html.match(GAS_RE); return (scriptLinks[a.id] = m ? m[0] : ''); })
+      .catch(function () { return ''; });
+  }
+
   function actionSheet(a) {
     if (!a) return;
     var link = shareLink(a), archived = state.hidden.indexOf(a.id) >= 0;
@@ -816,7 +833,17 @@
     $('sheet').innerHTML = '<div class="grab"></div><div class="sheet-head">' + iconHTML(a) + '<div><h3>' + esc(a.name) + '</h3>' +
       (link ? '<div class="sub">' + esc(link.replace(/^https?:\/\//, '')) + '</div>' : '') + '</div></div>' +
       '<div class="acts">' + acts.map(function (x) { return '<button data-act="' + x[0] + '"><span class="mi">' + x[1] + '</span>' + esc(x[2]) + '</button>'; }).join('') + '</div>';
-    $('sheet').querySelectorAll('[data-act]').forEach(function (btn) {
+    if (link) findScriptLink(a, link).then(function (u) {
+      var copyBtn = $('sheet').querySelector('[data-act="copy"]');
+      if (!u || !copyBtn || !$('sheet').classList.contains('on')) return;
+      var b2 = document.createElement('button');
+      b2.dataset.act = 'copygas'; b2.dataset.url = u;
+      b2.innerHTML = '<span class="mi">⧉</span>Copy script.google link';
+      copyBtn.insertAdjacentElement('afterend', b2);
+      bind(b2);
+    });
+    $('sheet').querySelectorAll('[data-act]').forEach(bind);
+    function bind(btn) {
       btn.onclick = function () {
         var act = btn.dataset.act;
         if (act === 'share') {
@@ -824,6 +851,7 @@
           else copyText(link).then(function () { toast('Link copied'); });
           closeSheet(); return;
         }
+        if (act === 'copygas') { copyText(btn.dataset.url).then(function () { toast('script.google link copied'); }, function () { toast("Couldn't copy"); }); closeSheet(); return; }
         if (act === 'copy') { copyText(link).then(function () { toast('Link copied'); }, function () { toast("Couldn't copy"); }); closeSheet(); return; }
         if (act === 'edit') { editSheet(a); return; }
         if (act === 'qr') { qrSheet(a, link); return; }
@@ -840,7 +868,7 @@
           save(); render(); toast(a.name + (archived ? ' is back' : ' archived'));
         }
       };
-    });
+    }
     $('veil').classList.add('on');
     $('sheet').classList.add('on');
   }
