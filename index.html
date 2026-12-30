@@ -120,6 +120,7 @@
     background: rgba(20,24,34,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     border: 1px solid rgba(255,255,255,.18); box-shadow: 0 6px 20px rgba(0,0,0,.45); touch-action: none; transition: opacity .2s; opacity: .85; }
   body.in-app #bubble { display: grid; }
+  body.in-app.app-full #bubble { display: none; }   /* the open app is showing something full screen, with its own way out */
   #bubble.drag { opacity: 1; transition: none; }
   #bubble svg { width: 22px; height: 22px; }
   #bubble { -webkit-touch-callout: none; }
@@ -426,6 +427,7 @@
       f.allow = 'clipboard-read; clipboard-write; web-share; fullscreen; autoplay; identity-credentials-get; camera; screen-wake-lock';
       f.dataset.url = a.url;
       $('loading').classList.add('on');
+      fullIn[id] = false;
       f.onload = function () { if (current === id) $('loading').classList.remove('on'); tellSafe(f); readColour(id, f); };
       if (a.url.indexOf(GH) === 0 || a.url.indexOf(location.origin + '/') === 0) { f.classList.add('full'); watchSafe(f); }
       f.src = a.url;
@@ -439,6 +441,7 @@
     while (order.length > MAX_OPEN) { var old = order.pop(); if (frames[old]) { frames[old].remove(); delete frames[old]; } }
     for (var k in frames) frames[k].classList.toggle('show', k === id);
     current = id;
+    showBubble();
     paintEdges(id);
     document.body.classList.add('in-app');
     document.title = a.name;
@@ -485,6 +488,8 @@
           if (p.parent === w) {
             // Card Club tells us its table colours: use the bottom one for the strip under the home bar.
             var d = e.data || {};
+            // Cricket 360 says when its full screen scoreboard is open, so the button can get out of the way.
+            if (d.c360) { fullIn[k] = d.tab === 'big'; showBubble(); }
             if (d.type === 'cc-theme' && /^#[0-9a-f]{3,8}$/i.test(d.bottom || '')) setEdge(k, d.bottom);
             w.dispatchEvent(new MessageEvent('message', { data: e.data, origin: e.origin, source: e.source })); return; }
           if (p.parent === p || p.parent === window) break;
@@ -493,6 +498,9 @@
       } catch (err) {}
     }
   });
+
+  var fullIn = {};
+  function showBubble() { document.body.classList.toggle('app-full', !!(current && fullIn[current])); }
 
   // iPhones sometimes leave a strip under the home bar that shows the page behind the app, not the app.
   // So the page behind is painted the app's own colour while it's open.
@@ -527,6 +535,7 @@
   function goHome(fromHistory) {
     if (!current) return;
     current = null;
+    showBubble();
     document.body.classList.remove('in-app');
     document.title = "Gerber's Games";
     paintEdges(null);
