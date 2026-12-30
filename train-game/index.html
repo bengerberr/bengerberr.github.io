@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <title>Train Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Use the four digits of a Sydney train carriage number to make 10.">
+  <meta name="theme-color" content="#1d2529">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Train Game">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:title" content="Train Game">
+  <meta property="og:description" content="Use the four digits of a Sydney train carriage number to make 10.">
+  <meta property="og:image" content="https://bengerberr.github.io/train-game/icon-512.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2529; }
+    iframe { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #1d2529; }
+    #safe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  </style>
+</head>
+<body>
+  <!-- Home screen wrapper: gives the Apps Script app its icon and name, and remembers scores and stamps,
+       because iPhones forget things kept inside a frame. -->
+  <iframe id="app" title="Train Game" allow="autoplay; fullscreen"></iframe>
+  <div id="safe"></div>
+  <script>
+    // The web app link from train-game/deployment.json.
+    var APP = 'https://script.google.com/macros/s/AKfycbwDJpATtwoF7Yp099GLXrSVzc8FcW46VzvvrI_mJnLhnrx_rJmMEnwKpVxxgKEiwu8E/exec';
+    if (APP.indexOf('https://script.google.com/') === 0) document.getElementById('app').src = APP + location.search;
+
+    var KEY = 'train-game';
+    var FROM = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
+    var app = null, appOrigin = '';
+    function safe() {
+      var cs = getComputedStyle(document.getElementById('safe'));
+      return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+    }
+    // Every Apps Script page by anyone comes from googleusercontent.com, so also check the message is from inside our own frame.
+    function fromOurApp(w) {
+      var frame = document.getElementById('app').contentWindow;
+      for (var n = 0; w && n < 10; n++) { if (w === frame) return true; if (w === w.parent) return false; w = w.parent; }
+      return false;
+    }
+    window.addEventListener('message', function (e) {
+      if (!FROM.test(e.origin) || !fromOurApp(e.source)) return;
+      var d = e.data || {}; app = e.source; appOrigin = e.origin;
+      if (d.type === 'tg-hello') {
+        var doc = ''; try { doc = localStorage.getItem(KEY) || ''; } catch (err) { }
+        app.postMessage({ type: 'tg-wrapper', safe: safe(), doc: doc }, appOrigin);
+      }
+      if (d.type === 'tg-keep') { try { localStorage.setItem(KEY, String(d.doc || '').slice(0, 60000)); } catch (err) { } }
+    });
+    window.addEventListener('resize', function () { setTimeout(function () { if (app) app.postMessage({ type: 'tg-wrapper', safe: safe() }, appOrigin); }, 120); });
+  </script>
+</body>
+</html>
