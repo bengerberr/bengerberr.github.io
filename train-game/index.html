@@ -21,13 +21,29 @@
     iframe { position: fixed; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #1d2529; }
     #safe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none;
       padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+    .ov { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(10, 16, 19, .66); font: 600 16px/1.4 -apple-system, system-ui, sans-serif; }
+    .ov[hidden] { display: none; }
+    .ov .card { width: min(88vw, 340px); box-sizing: border-box; background: #fbfcfb; color: #142026; border-radius: 16px; padding: 24px 20px 12px; text-align: center; }
+    .ov .t { font-weight: 800; font-size: 22px; } .ov p { margin: 6px 0 18px; color: #33444b; font-weight: 400; }
+    .ov #gbtn { display: flex; justify-content: center; align-items: center; min-height: 44px; font-weight: 400; color: #33444b; }
+    .ov button { margin-top: 10px; min-height: 44px; padding: 8px 18px; border: 0; background: none; color: #142026; font: inherit; }
+    .ov a { display: inline-block; padding: 8px; color: #55656c; font-size: 14px; font-weight: 400; }
   </style>
 </head>
 <body>
-  <!-- Home screen wrapper: gives the Apps Script app its icon and name, and remembers scores and stamps,
-       because iPhones forget things kept inside a frame. -->
+  <!-- Home screen wrapper: gives the Apps Script app its icon and name, does the Google sign-in (which can't happen
+       inside an Apps Script page), and remembers scores and stamps, because iPhones forget things kept inside a frame. -->
   <iframe id="app" title="Train Game" allow="autoplay; fullscreen"></iframe>
   <div id="safe"></div>
+  <div class="ov" id="signin" role="dialog" aria-modal="true" aria-label="Sign in to Train Game" hidden>
+    <div class="card">
+      <div class="t">Sign in to Train Game</div>
+      <p>Your stats and stamps will be there on any phone.</p>
+      <div id="gbtn"></div>
+      <button id="cancel" type="button">Not now</button><br>
+      <a href="privacy.html" target="_blank" rel="noopener">What it keeps about you</a>
+    </div>
+  </div>
   <script>
     // The web app link from train-game/deployment.json.
     var APP = 'https://script.google.com/macros/s/AKfycbwDJpATtwoF7Yp099GLXrSVzc8FcW46VzvvrI_mJnLhnrx_rJmMEnwKpVxxgKEiwu8E/exec';
@@ -36,6 +52,28 @@
     var KEY = 'train-game';
     var FROM = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
     var app = null, appOrigin = '';
+
+    // Signing in. Google's button only loads when someone asks for it.
+    var CLIENT = '785421823351-h9g8s13h91ovmm5t4j2hkqhdt72g5s9t.apps.googleusercontent.com';
+    var ov = document.getElementById('signin'), gbtn = document.getElementById('gbtn'), tries = 0;
+    document.getElementById('cancel').onclick = function () { ov.hidden = true; };
+    function google_() { return window.google && google.accounts && google.accounts.id; }
+    function openSignIn() {
+      ov.hidden = false; gbtn.textContent = 'Loading…'; tries = 0;
+      if (!google_()) { var t = document.createElement('script'); t.src = 'https://accounts.google.com/gsi/client'; t.async = true; document.head.appendChild(t); }
+      (function wait() {
+        if (ov.hidden) return;
+        if (!google_()) {
+          if (++tries > 100) { gbtn.textContent = 'Google’s sign-in isn’t loading. If you use an app or website blocker, allow accounts.google.com.'; return; }
+          return setTimeout(wait, 100);
+        }
+        google.accounts.id.initialize({ client_id: CLIENT, itp_support: true, use_fedcm_for_prompt: true,
+          callback: function (r) { ov.hidden = true; if (app && r.credential) app.postMessage({ type: 'tg-cred', credential: r.credential }, appOrigin); } });
+        gbtn.textContent = '';
+        google.accounts.id.renderButton(gbtn, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 260 });
+      })();
+    }
+
     function safe() {
       var cs = getComputedStyle(document.getElementById('safe'));
       return { t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
@@ -53,6 +91,8 @@
         var doc = ''; try { doc = localStorage.getItem(KEY) || ''; } catch (err) { }
         app.postMessage({ type: 'tg-wrapper', safe: safe(), doc: doc }, appOrigin);
       }
+      if (d.type === 'tg-signin') openSignIn();
+      if (d.type === 'tg-signout' && google_()) google.accounts.id.disableAutoSelect();
       if (d.type === 'tg-keep') { try { localStorage.setItem(KEY, String(d.doc || '').slice(0, 60000)); } catch (err) { } }
     });
     window.addEventListener('resize', function () { setTimeout(function () { if (app) app.postMessage({ type: 'tg-wrapper', safe: safe() }, appOrigin); }, 120); });

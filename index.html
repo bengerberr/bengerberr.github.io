@@ -220,7 +220,7 @@
 
 <script>
 (function () {
-  var HUB_VERSION = '2026-12-30a';   // change this whenever the hub is updated, so open copies offer the update
+  var HUB_VERSION = '2027-01-01a';   // change this whenever the hub is updated, so open copies offer the update
   var GH = 'https://bengerberr.github.io/';
   var GAS = 'https://script.google.com/macros/s/';
 
@@ -766,7 +766,7 @@
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function (res) { return res.ok ? res.text() : null; })
       .then(function (txt) {
         if (!txt) return;
-        var m = txt.match(/var HUB_VERSION = '([^']+)'/);
+        var m = txt.match(/var HUB_VERSION = '2027-01-01a']+)'/);
         if (m && m[1] !== HUB_VERSION) toast('New version ready. Tap to update', function () { location.reload(); });
       }).catch(function () {});
   }
