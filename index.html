@@ -766,7 +766,7 @@
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function (res) { return res.ok ? res.text() : null; })
       .then(function (txt) {
         if (!txt) return;
-        var m = txt.match(/var HUB_VERSION = '2027-01-01a']+)'/);
+        var m = txt.match(/var HUB_VERSION = '([^']+)'/);
         if (m && m[1] !== HUB_VERSION) toast('New version ready. Tap to update', function () { location.reload(); });
       }).catch(function () {});
   }
