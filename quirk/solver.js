@@ -98,7 +98,7 @@ var QS = (function () {
     for (c = 0; c < p.size; c++) if (open[c]) {
       var gone = {}; gone[c] = 1; p.same[c].forEach(function (x) { gone[x] = 1; }); v.known.forEach(function (q) { p.ban[q][c].forEach(function (x) { gone[x] = 1; }); });
       for (i = 0; i < need.length; i++) { u = need[i]; if (u.cells.indexOf(c) < 0 && u.o.every(function (x) { return gone[x]; }))
-        return { t: 'kill', w: 4, cross: [c], hi: u.o, mk: [c], say: 'A creature on the dotted square would block every outlined square, and that ' + u.t + ' would have nowhere to go. Cross out the dotted square.' }; }
+        return { t: 'kill', w: 4, cross: [c], hi: u.o, mk: [c], say: 'A creature on the dotted square would ban every outlined square, and that ' + u.t + ' would have nowhere to go. Cross it out.' }; }
     }
     return lock(p, need, open, 2);
   }
@@ -115,8 +115,8 @@ var QS = (function () {
         if (!rest.length) continue;
         var a = kinds[x][0], b = kinds[x][1], cut = rest.length === 1 ? 'Cross out the dotted square.' : 'Cross out the dotted squares.';
         return { t: 'lock' + k, w: k === 1 ? 2.5 : 6, cross: rest, hi: cells, mk: rest, say: k === 1
-          ? 'The outlined squares are all that’s left in this ' + a + ', and they’re all in the same ' + b + '. So its creature uses up that ' + b + '. ' + cut
-          : 'These two ' + a + 's only have the outlined squares left, and those are all in the same two ' + b + 's. So they use up both. ' + cut };
+          ? 'This ' + a + '’s open squares are all in the same ' + b + ', so its creature uses up that ' + b + '. ' + cut
+          : 'These two ' + a + 's’ open squares are all in the same two ' + b + 's, so they fill both. ' + cut };
       }
     }
     return null;
