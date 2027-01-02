@@ -7,6 +7,7 @@
   var LINES = window.QUIRK_BANK.split('\n');
   var FACE = '<svg class="face" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.500" fill="#f5b921"/><circle cx="8.200" cy="11" r="2" fill="#2a1e00"/><circle cx="15.800" cy="11" r="2" fill="#2a1e00"/></svg>';
   var CROSS = '<path d="M3 3l10 10M13 3L3 13" fill="none" stroke-width="2.200" stroke-linecap="round"/></svg>', ROCK = '<svg class="rk" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.500 5.500 9 11 5l7 2.500 3.500 8-2 4H4.500z" fill="#55555f"/><path d="M5.500 9 11 5l7 2.500-4.500 3.500L8 12z" fill="#74747f"/></svg>';
+  var PODIUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="11" width="6.600" height="11" rx="1.500" fill="#74747f"/><rect x="8.700" y="3" width="6.600" height="19" rx="1.500" fill="#f5b921"/><rect x="16.400" y="14" width="6.600" height="8" rx="1.500" fill="#74747f"/></svg>';
   var SHADE = ['#1d1d21', '#34343b', '#4a4a54', '#28282d'];
 
   // ---------------------------------------------------------------- what this phone remembers
@@ -65,6 +66,7 @@
     else h.appendChild(button('btn go', going ? 'Carry on' : 'Play', play));
     var y = button('daily', '', daily), part = S.day && S.day.date === d && S.day.u.length ? 'Paused at ' + clock(S.day.secs) : 'Everyone gets the same one', s = el('span'); y.innerHTML = FACE;
     s.appendChild(el('b', '', 'Daily No. ' + QR.dayNumber(d))); s.appendChild(el('small', '', done ? 'Solved in ' + clock(done[2]) + (streak() > 1 ? ' · ' + streak() + ' days in a row' : '') : part)); y.appendChild(s); h.appendChild(y);
+    if (!S.session) { var j = button('daily join', '', signIn), q = el('span'); j.innerHTML = PODIUM; q.appendChild(el('b', '', 'Join the ladder')); q.appendChild(el('small', '', 'Sign in to see where you rank')); j.appendChild(q); h.appendChild(j); }
     var r = el('div', 'row'); r.appendChild(button('btn', 'Ladder', board)); r.appendChild(button('btn', 'More', more)); h.appendChild(r);
     show('home');
   }
@@ -245,7 +247,12 @@
         var c = el('div', 'score'), n = el('span', 'num', comma(b.r)), d = b.r - a.r; c.appendChild(n); c.appendChild(el('span', d > 0 ? 'up' : 'down', (d > 0 ? '+' : '−') + Math.abs(d))); if (st.hints && what === 'w') c.appendChild(el('span', 'soft', 'after ' + many(st.hints, 'hint'))); s.appendChild(c);
         var bar = el('div', 'bar'), i = el('i'); i.style.width = (up ? 0 : ra.part * 100) + '%'; bar.appendChild(i); s.appendChild(bar); setTimeout(function () { i.style.width = rb.part * 100 + '%'; }, 120);
         var w = el('p', 'soft', rb.name + (rb.to ? ', ' + comma(rb.to - b.r) + ' to ' + rb.next : '')); w.id = 'where'; s.appendChild(w); count(n, a.r, b.r);
-        s.appendChild(button('btn go', 'Next puzzle', play)); s.appendChild(button('btn', what === 'w' ? 'Watch the replay' : 'Show me why', replay));
+        var guest = !S.session && what === 'w', ask1 = guest && (up || !S.seen.join), rep = button('btn', what === 'w' ? 'Watch the replay' : 'Show me why', replay);
+        if (ask1) {
+          S.seen.join = 1; save(); var inv = el('p', 'invite', 'Want to go on the ladder? Sign in and this puzzle counts.'); s.appendChild(inv); s.appendChild(button('btn go', 'Join the ladder', signIn));
+          ask({ 'do': 'boards', date: today() }).then(function (x) { if (inv.isConnected) inv.textContent = x.of ? 'You’d be ' + th(x.top.filter(function (y) { return y[1] > b.r; }).length + 1) + ' of ' + comma(x.of + 1) + ' on the ladder. Sign in to claim your spot.' : 'Nobody’s on the ladder yet. Sign in and you’ll be first.'; }).catch(function () { });
+          var two = el('div', 'row'); two.appendChild(rep); two.appendChild(button('btn', 'Next puzzle', play)); s.appendChild(two);
+        } else { s.appendChild(button('btn go', 'Next puzzle', play)); if (guest) { var row = el('div', 'row'); row.appendChild(rep); row.appendChild(button('btn', 'Join the ladder', signIn)); s.appendChild(row); } else s.appendChild(rep); }
         s.appendChild(button('btn quiet', 'Home', function () { shut(); home(); }));
       });
       sync();
@@ -368,7 +375,7 @@
     sheet(function (s) {
       s.appendChild(el('h2', '', 'Join the ladder')); s.appendChild(el('p', 'soft', 'Sign in with Google and the puzzles you’ve done come with you. Other players only see a nickname you choose.')); s.appendChild(box);
       var a = el('a', '', 'What it keeps about you'); a.href = 'privacy.html'; a.target = '_blank'; a.rel = 'noopener'; var p = el('p'); p.style.textAlign = 'center'; p.style.fontSize = '14px'; p.appendChild(a); s.appendChild(p);
-      s.appendChild(button('btn quiet', 'Not now', function () { shut(); if (here === 'play') home(); }));
+      s.appendChild(button('btn quiet', 'Not now', function () { shut(); if (here === 'play') G.kind === 'endless' ? play() : home(); }));
     });
     if (!google_()) { var t = document.createElement('script'); t.src = 'https://accounts.google.com/gsi/client'; t.async = true; document.head.appendChild(t); }
     (function wait() {

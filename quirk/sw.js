@@ -1,5 +1,5 @@
 /* Keeps Quirk on the phone so it opens and plays with no signal. VERSION and FILES are filled in by tools/stamp.js. */
-var VERSION = 'd3a37c8e6e', FILES = ["./","rules.js?v=1fb29cdd2a","solver.js?v=cc211165ad","bank.js?v=f248361b19","game.js?v=e6e7b51e8b","manifest.webmanifest","icon-180.png","icon-192.png","privacy.html"];
+var VERSION = 'bf71dd72af', FILES = ["./","rules.js?v=1fb29cdd2a","solver.js?v=cc211165ad","bank.js?v=f248361b19","game.js?v=b6c2ead85c","manifest.webmanifest","icon-180.png","icon-192.png","privacy.html"];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open('quirk-' + VERSION).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return k.indexOf('quirk-') === 0 && k !== 'quirk-' + VERSION ? caches.delete(k) : null; })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
