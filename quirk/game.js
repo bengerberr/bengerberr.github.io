@@ -430,6 +430,11 @@
   $('ov').onclick = function (e) { if (e.target === $('ov') && here !== 'play') shut(); };
 
   save(); home(); sync();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    // When a new version lands, switch to it straight away if you're just sitting on the home screen. Otherwise it waits for next time.
+    var old = navigator.serviceWorker.controller, turned = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (old && !turned && here === 'home' && $('ov').hidden) { turned = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(function () { });
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () { });
 })();
