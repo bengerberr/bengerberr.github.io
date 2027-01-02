@@ -66,10 +66,10 @@
     var bar = el('div', 'bar'), i = el('i'); i.style.width = Math.round(rk.part * 100) + '%'; bar.appendChild(i); c.appendChild(bar);
     var b = el('div', 'b'); b.appendChild(el('span', '', rk.to ? comma(rk.to - t.r) + ' to ' + rk.next : 'Top rank')); b.appendChild(el('span', '', S.me && S.me.pos ? th(S.me.pos) + ' of ' + comma(S.me.of) + ' on the ladder' : t.n ? many(t.w, 'puzzle') + ' solved' : 'Ladder')); c.appendChild(b); h.appendChild(c);
     var going = S.cur && S.cur.n === t.n && S.cur.u.length;
-    if (!S.seen.lesson && !t.n) {       // first time here: one thing to do, nothing else to work out
+    if (!t.n && !going && !S.seen.learnt && !S.seen.skipped) {       // hasn't finished a puzzle yet: one thing to do, nothing else to work out
       h.textContent = ''; h.appendChild(l); h.appendChild(el('p', 'pitch', 'A puzzle with a secret rule. Work it out and use it to win.')); var at = S.learn || 0;
       h.appendChild(button('btn go', at ? 'Carry on learning' : 'Start', function () { learn(at); })); h.appendChild(el('p', 'soft small', at ? 'Lesson ' + (at + 1) + ' of ' + LEARN.length : 'Five quick lessons, then real puzzles'));
-      h.appendChild(button('btn quiet', 'I’ve played before', function () { sheet(function (s) { s.appendChild(el('h2', '', 'Welcome back')); s.appendChild(el('p', 'soft', 'Sign in to get your rating back, or go straight to the puzzles.')); s.appendChild(button('btn go', 'Sign in', signIn)); s.appendChild(button('btn', 'Skip the lessons', function () { S.seen.lesson = 1; save(); shut(); home(); })); s.appendChild(button('btn quiet', 'Cancel', shut)); }); }));
+      h.appendChild(button('btn quiet', 'I’ve played before', function () { sheet(function (s) { s.appendChild(el('h2', '', 'Welcome back')); s.appendChild(el('p', 'soft', 'Sign in to get your rating back, or go straight to the puzzles.')); s.appendChild(button('btn go', 'Sign in', signIn)); s.appendChild(button('btn', 'Skip the lessons', function () { S.seen.lesson = S.seen.skipped = 1; save(); shut(); home(); })); s.appendChild(button('btn quiet', 'Cancel', shut)); }); }));
       return show('home');
     }
     h.appendChild(button('btn go', going ? 'Carry on' : 'Play', play));
