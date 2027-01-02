@@ -28,6 +28,8 @@ var QR = (function () {
     return r * size + c;
   }
 
+  /* Where someone starts. Keys made since the lessons came in begin with z, and start lower so the first puzzles are gentle. */
+  function start(salt) { return String(salt)[0] === 'z' ? 600 : START; }
   /* what: 'w' solved, 'l' wrong answer, 's' skipped. Hints make a win worth less, but never cost you points. */
   function rate(rating, done, id, what, hints) {
     var k = done < 10 ? 60 : done < 30 ? 40 : 28, chance = 1 / (1 + Math.pow(10, (level(id) - rating) / 400));
@@ -52,9 +54,9 @@ var QR = (function () {
   var RANKS = [['Rookie', 0], ['Bronze', 900], ['Silver', 1100], ['Gold', 1300], ['Platinum', 1500], ['Diamond', 1700], ['Master', 1900], ['Legend', 2100]];
   function rank(rating) {
     for (var i = RANKS.length - 1; rating < RANKS[i][1]; i--);
-    var from = i ? RANKS[i][1] : 700, to = i < RANKS.length - 1 ? RANKS[i + 1][1] : null;
+    var from = i ? RANKS[i][1] : 500, to = i < RANKS.length - 1 ? RANKS[i + 1][1] : null;
     return { i: i, name: RANKS[i][0], next: to === null ? '' : RANKS[i + 1][0], to: to, part: to === null ? 1 : Math.max(0, Math.min(1, (rating - from) / (to - from))) };
   }
-  return { COUNT: COUNT, START: START, hash: hash, level: level, pick: pick, spot: spot, rate: rate, daily: daily, dayNumber: dayNumber, rank: rank, RANKS: RANKS };
+  return { COUNT: COUNT, START: START, start: start, hash: hash, level: level, pick: pick, spot: spot, rate: rate, daily: daily, dayNumber: dayNumber, rank: rank, RANKS: RANKS };
 })();
 if (typeof module !== 'undefined') module.exports = QR;

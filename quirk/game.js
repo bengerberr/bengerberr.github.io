@@ -7,6 +7,7 @@
   var LINES = window.QUIRK_BANK.split('\n');
   var FACE = '<svg class="face" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.500" fill="#f5b921"/><circle cx="8.200" cy="11" r="2" fill="#2a1e00"/><circle cx="15.800" cy="11" r="2" fill="#2a1e00"/></svg>';
   var CROSS = '<path d="M3 3l10 10M13 3L3 13" fill="none" stroke-width="2.200" stroke-linecap="round"/></svg>', ROCK = '<svg class="rk" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.500 5.500 9 11 5l7 2.500 3.500 8-2 4H4.500z" fill="#55555f"/><path d="M5.500 9 11 5l7 2.500-4.500 3.500L8 12z" fill="#74747f"/></svg>';
+  var BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500C9.500 3.800 6 3.400 2 3.800v15c4-.4 7.500 0 10 1.700z" fill="#f5b921"/><path d="M12 5.500c2.500-1.700 6-2.100 10-1.700v15c-4-.4-7.500 0-10 1.700z" fill="#74747f"/></svg>';
   var PODIUM = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="11" width="6.600" height="11" rx="1.500" fill="#74747f"/><rect x="8.700" y="3" width="6.600" height="19" rx="1.500" fill="#f5b921"/><rect x="16.400" y="14" width="6.600" height="8" rx="1.500" fill="#74747f"/></svg>';
   var SHADE = ['#1d1d21', '#34343b', '#4a4a54', '#28282d'];
 
@@ -14,8 +15,10 @@
   function load(k, d) { try { return JSON.parse(localStorage.getItem('quirk:' + k)) || d; } catch (e) { return d; } }
   function keep(k, v) { try { localStorage.setItem('quirk:' + k, JSON.stringify(v)); } catch (e) { } }
   function rnd() { var a = new Uint8Array(8), s = ''; crypto.getRandomValues(a); a.forEach(function (b) { s += ('0' + b.toString(16)).slice(-2); }); return s; }
-  var S = load('state', null) || { salt: rnd(), base: { r: QR.START, n: 0, w: 0, best: QR.START }, cur: null, day: null, days: {}, seen: {}, sound: true, session: '', me: null };
+  var S = load('state', null) || { salt: 'z' + rnd().slice(1), base: { r: 600, n: 0, w: 0, best: 600 }, cur: null, day: null, days: {}, seen: {}, sound: true, session: '', me: null };
   var LOG = load('log', []);             // results since S.base: [what, hints, answer]
+  // Someone who opened it before the lessons existed but hasn't really played yet gets the gentler start too.
+  if (S.salt[0] !== 'z' && !S.session && !S.base.n && !LOG.length && !(S.cur && S.cur.u.length)) { S.salt = 'z' + rnd().slice(1); S.base.r = S.base.best = 600; S.cur = null; }
   function save() { keep('state', S); }
   function saveLog() { keep('log', LOG); }
   /* Where you're up to: the last thing the ladder agreed to, plus everything since. */
@@ -53,6 +56,7 @@
   function topBar(title, back) { var t = el('div', 'top'), x = $('back').cloneNode(true); x.removeAttribute('id'); x.onclick = function () { snd('tap'); back(); }; t.appendChild(x); t.appendChild(el('b', '', title)); return t; }
 
   function logo() { return '<svg viewBox="0 0 268 92" role="img" aria-label="Quirk"><g fill="#f5b921"><circle cx="42" cy="44" r="40"/><path d="M58 62l20 22" stroke="#f5b921" stroke-width="13" stroke-linecap="round"/></g><g fill="#2a1e00"><circle class="eye" cx="29" cy="40" r="7"/><circle class="eye" cx="55" cy="40" r="7"/></g><text x="94" y="71" font-family="ui-rounded, SF Pro Rounded, -apple-system, system-ui, Nunito, sans-serif" font-weight="800" font-size="76" letter-spacing="-2" fill="#f2f2f4" textLength="172" lengthAdjust="spacingAndGlyphs">uirk</text></svg>'; }
+  function mood(d) { var l = QR.level(QR.daily(d).id); return l < 900 ? 'Gentle' : l < 1100 ? 'Medium' : l < 1250 ? 'Tricky' : 'Hard'; }
   function streak() { var d = new Date(), n = 0, k; if (!S.days[today()]) d.setDate(d.getDate() - 1); for (;;) { k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); if (!S.days[k]) return n; n++; d.setDate(d.getDate() - 1); } }
   function home() {
     var h = $('home'), t = now(), rk = QR.rank(t.r), d = today(), done = S.days[d]; h.textContent = '';
@@ -62,9 +66,15 @@
     var bar = el('div', 'bar'), i = el('i'); i.style.width = Math.round(rk.part * 100) + '%'; bar.appendChild(i); c.appendChild(bar);
     var b = el('div', 'b'); b.appendChild(el('span', '', rk.to ? comma(rk.to - t.r) + ' to ' + rk.next : 'Top rank')); b.appendChild(el('span', '', S.me && S.me.pos ? th(S.me.pos) + ' of ' + comma(S.me.of) + ' on the ladder' : t.n ? many(t.w, 'puzzle') + ' solved' : 'Ladder')); c.appendChild(b); h.appendChild(c);
     var going = S.cur && S.cur.n === t.n && S.cur.u.length;
-    if (!S.seen.lesson && !t.n) { h.appendChild(button('btn go', 'Show me how to play', lesson)); var k = button('btn quiet', 'I already know how', function () { S.seen.lesson = 1; save(); play(); }); k.style.marginBottom = '10px'; h.appendChild(k); }
-    else h.appendChild(button('btn go', going ? 'Carry on' : 'Play', play));
-    var y = button('daily', '', daily), part = S.day && S.day.date === d && S.day.u.length ? 'Paused at ' + clock(S.day.secs) : 'Everyone gets the same one', s = el('span'); y.innerHTML = FACE;
+    if (!S.seen.lesson && !t.n) {       // first time here: one thing to do, nothing else to work out
+      h.textContent = ''; h.appendChild(l); h.appendChild(el('p', 'pitch', 'A puzzle with a secret rule. Work it out and use it to win.')); var at = S.learn || 0;
+      h.appendChild(button('btn go', at ? 'Carry on learning' : 'Start', function () { learn(at); })); h.appendChild(el('p', 'soft small', at ? 'Lesson ' + (at + 1) + ' of ' + LEARN.length : 'Five quick lessons, then real puzzles'));
+      h.appendChild(button('btn quiet', 'I’ve played before', function () { sheet(function (s) { s.appendChild(el('h2', '', 'Welcome back')); s.appendChild(el('p', 'soft', 'Sign in to get your rating back, or go straight to the puzzles.')); s.appendChild(button('btn go', 'Sign in', signIn)); s.appendChild(button('btn', 'Skip the lessons', function () { S.seen.lesson = 1; save(); shut(); home(); })); s.appendChild(button('btn quiet', 'Cancel', shut)); }); }));
+      return show('home');
+    }
+    h.appendChild(button('btn go', going ? 'Carry on' : 'Play', play));
+    if (!S.seen.learnt && t.n < 10) { var nw = button('daily', '', lessons), ns = el('span'); nw.innerHTML = BOOK; ns.appendChild(el('b', '', 'New to this?')); ns.appendChild(el('small', '', 'Five quick lessons')); nw.appendChild(ns); h.appendChild(nw); }
+    var y = button('daily', '', daily), part = S.day && S.day.date === d && S.day.u.length ? 'Paused at ' + clock(S.day.secs) : mood(d) + ' today. Same for everyone', s = el('span'); y.innerHTML = FACE;
     s.appendChild(el('b', '', 'Daily No. ' + QR.dayNumber(d))); s.appendChild(el('small', '', done ? 'Solved in ' + clock(done[2]) + (streak() > 1 ? ' · ' + streak() + ' days in a row' : '') : part)); y.appendChild(s); h.appendChild(y);
     if (!S.session) { var j = button('daily join', '', signIn), q = el('span'); j.innerHTML = PODIUM; q.appendChild(el('b', '', 'Join the ladder')); q.appendChild(el('small', '', 'Sign in to see where you rank')); j.appendChild(q); h.appendChild(j); }
     var r = el('div', 'row'); r.appendChild(button('btn', 'Ladder', board)); r.appendChild(button('btn', 'More', more)); h.appendChild(r);
@@ -94,21 +104,21 @@
     var p = G.p, n = p.n, bd = $('bd'), qs = $('qs'); bd.textContent = ''; qs.textContent = ''; bd.className = '';
     bd.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)'; G.cells = []; G.pics = {}; G.was = [];
     for (var i = 0; i < p.size; i++) (function (i) {
-      var b = el('button'), r = p.reg[i]; b.type = 'button'; b.style.background = r < 0 ? '#0c0c0e' : SHADE[p.shade[r]];
+      var b = el('button'), r = p.reg[i]; b.type = 'button'; b.style.backgroundColor = r < 0 ? '#0c0c0e' : SHADE[p.shade[r]];
       b.onclick = function () { if (Date.now() - tapped > 400) tap(i); }; if (r < 0) b.innerHTML = ROCK; bd.appendChild(b); G.cells.push(b);
     })(i);
     bd.insertAdjacentHTML('beforeend', lines(p));
     p.pool.forEach(function (q) { var b = el('button', 'qk'); b.type = 'button'; b.innerHTML = picture(q); b.onclick = function () { rule(q); }; qs.appendChild(b); G.pics[q] = b; });
-    $('lab').textContent = p.k === 1 ? 'The secret quirk is one of these. Tap to rule one out.' : 'Two of these quirks are true. Tap to rule one out.';
+    $('lab').hidden = qs.hidden = !p.pool.length; qs.className = p.pool.length < 3 ? 'few' : ''; $('lab').textContent = p.pool.length === p.k ? 'Their quirk' : p.k === 1 ? 'Only one of these quirks is real. Cross out the fakes.' : 'Two of these quirks are real. Cross out the fakes.';
     fit();
   }
   function fit() {
-    if (!G || here !== 'play') return; var w = $('wrap'), q = $('qs'), W = w.clientWidth, n = G.p.pool.length, room = w.clientHeight + q.offsetHeight, each = (W - 6 * (n - 1)) / n;
-    each = Math.floor(Math.min(each, Math.max(room - W, 64))); q.style.setProperty('--pic', each + 'px');
-    var s = Math.floor(Math.min(W, room - each)), bd = $('bd'); if (s > 0) { bd.style.width = bd.style.height = s + 'px'; $('paused').style.width = s + 'px'; }
+    if (!G || here !== 'play') return; var w = $('wrap'), q = $('qs'), W = w.clientWidth, n = G.p.pool.length, room = w.clientHeight + q.offsetHeight, each = n ? (W - 6 * (n - 1)) / n : 0;
+    each = Math.floor(Math.min(each, n < 3 ? 110 : 1e3, Math.max(room - W, 64))); q.style.setProperty('--pic', each + 'px');
+    var s = Math.floor(Math.min(W, room - each, G.p.n * 80)), bd = $('bd'); if (s > 0) { bd.style.width = bd.style.height = s + 'px'; $('paused').style.width = s + 'px'; }
   }
   if (window.ResizeObserver) new ResizeObserver(fit).observe($('wrap')); addEventListener('resize', function () { setTimeout(fit, 60); });
-  /* ring: { hi, mk, pic } from a hint */
+  /* ring, from a hint or lesson: hi outlined, mk dotted, ng red, ghost squares a quirk would ban, pic the quirk to look at */
   function draw(ring) {
     var p = G.p, st = marks(G.st), v = QS.look(p, st), n = p.n, bad = {}; ring = ring || {};
     v.put.forEach(function (a) { v.put.forEach(function (b) { if (a < b && p.same[a].indexOf(b) >= 0) bad[a] = bad[b] = 1; }); });
@@ -116,33 +126,35 @@
       if (p.reg[i] < 0) { G.cells[i].setAttribute('aria-label', 'Row ' + (Math.floor(i / n) + 1) + ' column ' + (i % n + 1) + ', rock'); continue; }
       var m = st.m[i], how = m === 2 ? 2 : m === 1 ? 1 : v.open[i] ? 0 : 3, b = G.cells[i];
       if (G.was[i] !== how) { b.innerHTML = how === 2 ? FACE : how ? '<svg class="cr' + (how === 3 ? ' au' : '') + '" viewBox="0 0 16 16" aria-hidden="true">' + CROSS : ''; if (how === 2 && G.was[i] !== undefined) b.firstChild.classList.add('pop'); G.was[i] = how; }
-      var hi = ring.hi && ring.hi.indexOf(i) >= 0, mk = ring.mk && ring.mk.indexOf(i) >= 0;
-      b.className = mk ? 'mk' : hi ? 'hi' : bad[i] ? 'ng' : '';
-      b.setAttribute('aria-label', 'Row ' + (Math.floor(i / n) + 1) + ' column ' + (i % n + 1) + ', area ' + (p.reg[i] + 1) + (how === 2 ? ', creature' : how ? ', crossed out' : ', open') + (hi ? ', outlined' : mk ? ', dotted' : ''));
+      var hi = ring.hi && ring.hi.indexOf(i) >= 0, mk = ring.mk && ring.mk.indexOf(i) >= 0, gh = ring.ghost && ring.ghost.indexOf(i) >= 0, ng = bad[i] || ring.ng && ring.ng.indexOf(i) >= 0;
+      b.className = (mk ? 'mk' : ng ? 'ng' : hi ? 'hi' : '') + (gh ? ' gh' : '');
+      b.setAttribute('aria-label', 'Row ' + (Math.floor(i / n) + 1) + ' column ' + (i % n + 1) + ', area ' + (p.reg[i] + 1) + (how === 2 ? ', creature' : how ? ', crossed out' : ', open') + (hi ? ', outlined' : mk ? ', dotted' : '') + (gh ? ', marked' : ''));
     }
-    p.pool.forEach(function (q) { var o = st.out[q], yes = !o && v.live.length === p.k, b = G.pics[q]; b.className = 'qk' + (o ? ' no' : '') + (ring.pic === q ? ' hi' : yes ? ' yes' : ''); b.setAttribute('aria-pressed', !!o); b.setAttribute('aria-label', 'Quirk: never ' + QS.NAME[q] + (o ? ', ruled out' : yes ? ', true' : '')); });
+    p.pool.forEach(function (q) { var o = st.out[q], yes = !o && v.live.length === p.k, b = G.pics[q]; b.className = 'qk' + (o ? ' no' : '') + (ring.pic === q ? ' hi' : yes ? ' yes' : ''); b.setAttribute('aria-pressed', !!o); b.setAttribute('aria-label', 'Quirk: never ' + QS.NAME[q] + (o ? ', crossed out' : yes ? ', real' : '')); });
     return v;
   }
   function say(t, bad) { var m = $('ms'); m.textContent = t; m.className = bad ? 'bad' : ''; m.style.fontSize = ''; for (var f = 14.5; f > 12 && m.scrollHeight > m.clientHeight + 1; f -= .5) m.style.fontSize = f + 'px'; }
-  function keepIt() { save(); }
+  function keepIt() { if (G.kind !== 'learn') save(); nudge(); }
 
   // ---------------------------------------------------------------- playing
   function setActs(list) { var a = $('acts'); a.textContent = ''; list.forEach(function (x) { a.appendChild(button('btn' + (x[2] ? ' go' : ''), x[0], x[1])); }); }
   function start(o) { shut(); G = o; show('play'); $('ttl').textContent = o.title; $('side').textContent = o.side || ''; $('paused').hidden = true; $('bd').style.visibility = ''; build(); }
+  var FREE = 5;       // how many real puzzles are forgiving: free hints, and you can keep trying after a wrong answer
   var PLAYING = [['Undo', undo], ['Hint', hint], ['Lock it in', lock, 1]], ENDLESS = [PLAYING[0], PLAYING[1], ['Skip', skip], PLAYING[2]];
   function hello(p) {
     var odd = p.pool.filter(function (q) { return 'abcd'.indexOf(q) < 0; }).length, t = '';
     function first(k, s) { if (!t && !S.seen[k]) { S.seen[k] = 1; t = s; } }
-    if (p.k === 2) first('two', 'New: this time two of the pictures are true. Rule out the others, and both of the ones left count.');
+    if (p.k === 2) first('two', 'New: this time two of the quirks are real. Cross out the fakes, and both of the ones left count.');
     if (p.reg.indexOf(-1) >= 0) first('rocks', 'New: rocks. Nothing can sit on a rock, and it isn’t part of any area.');
     if (p.n === 8) first('big', 'New: a bigger board. There are 8 creatures to place.');
     if (odd) first('odd', 'New: some stranger quirks are turning up. They work the same way, just further apart.');
-    return t || (now().n < 3 ? 'Put one creature in every row, column and area. Tap once for a cross, twice for a creature, or swipe to cross out a few at once.' : many(p.n, 'creature') + ' to place. Tap once for a cross, twice for a creature, or swipe for a few crosses.');
+    var n = now().n; if (n === FREE && !S.seen.grown) { S.seen.grown = 1; return 'From here it’s for real. Hints shrink what you gain, and a wrong answer ends the puzzle.'; }
+    return t || (!n ? 'Your first real puzzle! For the first five, hints are free and a wrong answer doesn’t end it.' : n < FREE ? 'Hints are still free. Tap once for a cross, twice for a creature, or swipe for a few crosses.' : many(p.n, 'creature') + ' to place. Tap once for a cross, twice for a creature, or swipe for a few crosses.');
   }
   function play() {
     var t = now(), g = QR.pick(S.salt, t.n, t.r), p = puzzle(g.id, g.turn), c = S.cur;
     if (!c || c.n !== t.n || c.id !== g.id || c.turn !== g.turn || c.m.length !== p.size) c = S.cur = fresh(p, { n: t.n, id: g.id, turn: g.turn });
-    start({ kind: 'endless', p: p, st: c, sol: QS.solve(p), title: 'Puzzle ' + comma(t.n + 1), side: QR.rank(t.r).name + ' ' + comma(t.r) }); setActs(ENDLESS); draw(); say(!S.seen.swipe && (t.n || c.u.length) ? 'New: swipe across squares to cross out a few at once. Swipe along your crosses to clear them.' : c.u.length ? 'Right where you left it.' : hello(p)); S.seen.swipe = 1; save();
+    start({ kind: 'endless', free: t.n < FREE, p: p, st: c, sol: QS.solve(p), title: 'Puzzle ' + comma(t.n + 1), side: QR.rank(t.r).name + ' ' + comma(t.r) }); setActs(ENDLESS); draw(); say(!S.seen.swipe && (t.n || c.u.length) ? 'New: swipe across squares to cross out a few at once. Swipe along your crosses to clear them.' : c.u.length ? 'Right where you left it.' : hello(p)); S.seen.swipe = 1; save(); nudge();
   }
   function daily() {
     var d = today(), g = QR.daily(d), p = puzzle(g.id, g.turn);
@@ -164,21 +176,23 @@
   $('paused').onclick = function () { snd('tap'); G.paused = false; lastTick = Date.now(); $('paused').hidden = true; $('bd').style.visibility = ''; };
   document.addEventListener('visibilitychange', function () { if (document.hidden) { pause(); save(); } else { sync(); if (here === 'home') home(); } });
 
-  function playing() { return G && !G.over && !G.paused && (G.kind === 'endless' || G.kind === 'daily'); }
+  function playing() { return G && !G.over && !G.paused && (G.kind === 'endless' || G.kind === 'daily' || G.kind === 'learn' && G.go); }
+  /* New players who stop for a while get told what to do next. */
+  var NT; function nudge() { clearTimeout(NT); if (!G || here !== 'play' || G.over || !(G.free || G.kind === 'learn' && G.go)) return; var g = G; NT = setTimeout(function () { if (G !== g || here !== 'play' || !playing() || !$('ov').hidden) return; if (g.kind === 'learn') guide(); else if (!g.asked) say('Stuck? Tap Hint. It’s free for now, and it shows you where to look.'); }, g.kind === 'learn' ? LEARN[g.at].wait * 1000 : 30000); }
   function push(u) { G.st.u.push(u); if (G.st.u.length > 300) G.st.u.shift(); G.asked = null; }
   function set(i, v) { G.st.m = G.st.m.slice(0, i) + v + G.st.m.slice(i + 1); }
   function tap(i) {
-    if (G.kind === 'lesson') return lessonTap(i);
+    if (G.kind === 'learn') return learnTap(i);
     if (!playing() || G.p.reg[i] < 0) return;
     if (G.p.giv.indexOf(i) >= 0) return say('That one was there from the start, so it’s always right.');
     var was = +G.st.m[i], v = (was + 1) % 3; push([i, was]); set(i, v); snd(['clear', 'cross', 'put'][v]);
     var put = draw().put.length; say(put === G.p.n ? 'All ' + put + ' placed. Sure? Lock it in.' : put > G.p.n ? 'That’s ' + put + ' creatures. There should only be ' + G.p.n + '.' : put + ' of ' + G.p.n + ' placed.'); keepIt();
   }
   function rule(q) {
-    if (G.kind === 'lesson') return lessonRule(q);
+    if (G.kind === 'learn') return learnRule(q);
     if (!playing()) return;
     var o = G.st.out, out = o.indexOf(q) >= 0; push([q]); G.st.out = out ? o.replace(q, '') : o + q; snd('rule');
-    var n = draw().live.length, k = G.p.k; say(n < k ? (k === 1 ? 'You’ve ruled them all out, but one has to be true.' : 'Two of them have to be true. Tap one to bring it back.') : n === k ? (k === 1 ? 'One picture left, so that’s the quirk. The squares it bans are crossed out for you.' : 'Two left, so they’re both true. The squares they ban are crossed out for you.') : out ? 'Back in. ' + n + ' pictures left.' : 'Ruled out. ' + n + ' pictures left.'); keepIt();
+    var n = draw().live.length, k = G.p.k; say(n < k ? (k === 1 ? 'You’ve crossed them all out, but one has to be real. Tap one to bring it back.' : 'Two of them have to be real. Tap one to bring it back.') : n === k ? (k === 1 ? 'One left, so that’s the real quirk. The squares it bans are crossed out for you.' : 'Two left, so they’re both real. The squares they ban are crossed out for you.') : out ? 'Back in. ' + n + ' left.' : 'Crossed out. ' + n + ' left, and ' + (k === 1 ? 'only one’s real.' : 'two are real.')); keepIt();
   }
   /* Swiping: drag across squares to cross them all out, or start on your own crosses to clear them. Creatures, rocks and
      squares that are already crossed out for you are left alone, and one Undo takes back the whole swipe. */
@@ -220,12 +234,12 @@
   addEventListener('pointerup', swipeEnd); addEventListener('pointercancel', swipeEnd);
   function undo() { if (!playing()) return; var u = G.st.u.pop(); G.asked = null; if (!u) return say('Nothing to undo.'); if (u.s) u.s.forEach(function (x) { set(x[0], x[1]); }); else if (u.length === 1) G.st.out = G.st.out.indexOf(u[0]) >= 0 ? G.st.out.replace(u[0], '') : G.st.out + u[0]; else set(u[0], u[1]); draw(); say('Undone.'); keepIt(); }
   function hint() {
-    if (!playing()) return; if (G.asked) { draw(G.asked); return say(G.asked.say); }
+    if (!playing()) return; if (G.kind === 'learn') { snd('hint'); return guide(); } if (G.asked) { draw(G.asked); return say(G.asked.say); }
     var st = marks(G.st), a = G.sol.answer, h, bad = [];
     st.m.forEach(function (x, i) { if (x === 2 && a.indexOf(i) < 0) bad.push(i); });
     var lost = a.filter(function (i) { return st.m[i] === 1; }), q = G.sol.quirks.filter(function (q) { return st.out[q]; })[0];
     if (bad.length) h = { hi: [bad[bad.length - 1]], say: 'This creature is in the wrong spot.' };
-    else if (q) h = { pic: q, say: 'You’ve ruled out a picture that’s actually true. Tap it to bring it back.' };
+    else if (q) h = { pic: q, say: 'You’ve crossed out a quirk that’s actually real. Tap it to bring it back.' };
     else if (lost.length) h = { hi: [lost[0]], say: 'You’ve crossed out a square that a creature needs.' };
     else h = QS.next(G.p, st);
     if (!h) return say('Everything’s placed. Lock it in.');
@@ -236,7 +250,9 @@
     if (put.length !== G.p.n) return say('Place ' + G.p.n + ' creatures first. You’ve got ' + put.length + '.', true);
     var off = put.filter(function (i) { return G.sol.answer.indexOf(i) < 0; }).length;
     if (off && G.kind === 'daily') { G.st.misses++; G.asked = null; snd('wrong'); save(); return say('Not quite. ' + many(off, 'creature is', 'creatures are') + ' in the wrong spot. That’s ' + many(G.st.misses, 'miss', 'misses') + ', so keep going.', true); }
+    if (G.kind === 'learn') return off ? 0 : learnt();
     if (G.kind === 'daily') return winDay();
+    if (off && G.free) { G.asked = null; snd('wrong'); return say('Not quite. ' + many(off, 'creature is', 'creatures are') + ' in the wrong spot. No harm done, so have another go.', true); }
     finish(off ? 'l' : 'w', off);
   }
   function quirkLine(pre) { return pre + G.sol.quirks.map(function (q) { return QS.NAME[q]; }).join(', or ') + '.'; }
@@ -244,7 +260,7 @@
 
   /* An endless puzzle is over: work out the new rating, save it, and tell the ladder. */
   function finish(what, off) {
-    var a = now(), ra = QR.rank(a.r), st = G.st; LOG.push([what, st.hints, what === 'w' ? G.sol.answer.join('.') : '']); saveLog(); S.cur = null; save(); G.over = true;
+    var a = now(), ra = QR.rank(a.r), st = G.st; if (G.free) st.hints = 0; LOG.push([what, st.hints, what === 'w' ? G.sol.answer.join('.') : '']); saveLog(); S.cur = null; save(); G.over = true;
     var b = now(), rb = QR.rank(b.r), up = rb.i > ra.i;
     if (what === 's') { sync(); play(); if ($('ms').textContent.indexOf('New') !== 0) say('Skipped. That’s ' + many(a.r - b.r, 'point') + ' off. Here’s the next one.'); return; }
     if (what === 'w') { cheer(); snd('win'); if (up) snd('rank'); } else snd('wrong');
@@ -318,36 +334,71 @@
     go(0);
   }
 
-  // ---------------------------------------------------------------- the lesson
-  var LESSON = { line: ['2000000222201122322112333666243666644356664555556', [48]], steps: [
-    { t: 'Every row, column and outlined area gets one creature. One’s in the corner already, so its row, column and area are crossed out.', h: [48], a: ['n'] },
-    { t: 'This long area only has one square that isn’t crossed out, so its creature has to go there. Tap it.', h: [38, 43, 44, 45, 46, 47], a: ['c', 38] },
-    { t: 'Here’s the twist. They share a secret quirk, and it’s one of these pictures. The crosses show where another creature can never sit.', h: [], a: ['n'] },
-    { t: 'Your two are 1 row and 3 columns apart. One picture has a cross exactly that far from its creature, so it’s wrong. Tap it to rule it out.', h: [38, 48], a: ['q', 'd'], w: 'Start at the creature in the middle. You want the picture with a cross 1 row and 3 columns away.' },
-    { t: 'This area has only one open square left. Tap it.', h: [29, 35, 36, 42], a: ['c', 29] },
-    { t: 'These two creatures are 1 row and 2 columns apart. Rule out the picture that bans that.', h: [29, 38], a: ['q', 'b'], w: 'Start at the creature in the middle. You want the picture with a cross 1 row and 2 columns away.' },
-    { t: 'If the first picture were true, both open squares in this row would be banned and it’d have nowhere to go. Rule out the first picture.', h: [21, 23, 29], a: ['q', 'a'], w: 'It’s the first picture, with the four crosses touching the creature’s corners.' },
-    { t: 'One picture left, so that’s the quirk: never two apart diagonally. Now use it to finish the board.', h: [], a: ['n'] },
-    { t: 'This area’s open squares are both in one column, so its creature uses up that column. Cross out the rest of it.', h: [16, 23], m: [2, 9], a: ['n', 'Cross them out'], k: [2, 9] },
-    { t: 'Same again here. Both open squares are in one column, so cross out the other one.', h: [12, 19], m: [5], a: ['n', 'Cross it out'], k: [5] },
-    { t: 'A creature on the dotted square would ban both open squares in the top row. So it has to go in the square below. Tap it.', h: [0, 4], m: [16], a: ['c', 23], w: 'It’s the open square just below the dotted one.' },
-    { t: 'The quirk just crossed out two squares in this row, two apart diagonally from your new creature. One’s left. Tap it.', h: [7, 8, 9, 10, 11, 12, 13], a: ['c', 12] },
-    { t: 'Only one open square in this area now. Tap it.', h: [1, 2, 3, 4, 5, 6, 11], a: ['c', 4] },
-    { t: 'Last one. Tap the only open square left on the board.', h: [], a: ['c', 14], w: 'Not that one. The open square is in the first column.' },
-    { t: 'Solved! In a real puzzle, tap once for a cross and twice for a creature, or swipe to cross out a few at once.', h: [], a: ['e', 'Try a real one'] }] };
-  function lesson() {
-    var p = QS.ready({ n: 7, k: 1, pool: ['a', 'b', 'c', 'd'], giv: LESSON.line[1], reg: LESSON.line[0].split('').map(Number) }); p.shade = QS.shades(p);
-    start({ kind: 'lesson', p: p, sol: QS.solve(p), st: fresh(p), title: 'How to play', at: 0 }); lessonGo(0);
+  // ---------------------------------------------------------------- the lessons: five little boards, one new idea each
+  /* beats are shown one at a time with Next; then it's over to them. go is what it says when they start, end when they finish, wait how long before it helps. */
+  var LEARN = [
+    { name: 'One of each', n: 4, k: 0, pool: '', giv: [7], reg: '0033000102212222', wait: 4, led: 1, beats: [
+      { t: 'Every row needs exactly one creature.', hi: [0, 1, 2, 3] }, { t: 'So does every column.', hi: [0, 4, 8, 12] }, { t: 'And so does every outlined area.', hi: [9, 10, 12, 13, 14, 15] },
+      { t: 'One’s here already. Its row, column and area are done, so the rest of their squares are crossed out.', hi: [7] }], end: 'You’ve got it. One in every row, column and area.' },
+    { name: 'Your turn', n: 5, k: 0, pool: '', giv: [13], reg: '1142214422044220433200333', wait: 9, beats: [], go: 'Now you try. Look for a row, column or area with only one open square left.', end: 'Nice work! Now for the twist.' },
+    { name: 'The quirk', n: 5, k: 1, pool: 'a', giv: [12], reg: '1111122203220034400344443', wait: 10, beats: [
+      { t: 'These creatures have a quirk. In the picture, the crosses are squares where another creature will never sit.', pic: 'a' },
+      { t: 'Here’s the same thing on the board. Nobody can sit on the marked squares.', hi: [12], ghost: [6, 8, 16, 18], pic: 'a' }], go: 'Every creature you place crosses out its own quirk squares. Finish the board.', end: 'That’s the quirk sorted. But usually it’s a secret…' },
+    { name: 'Real or fake?', n: 5, k: 1, pool: 'ac', giv: [11, 7], reg: '2231122333423334230042200', wait: 10, beats: [
+      { t: 'Now there are two quirks, but only one is real. The other’s a fake, and you can catch it out.' },
+      { t: 'Try the first one. It says nobody can sit on the marked squares. But look, someone is!', hi: [11], ng: [7], ghost: [5, 7, 15, 17], pic: 'a' },
+      { t: 'So the first one’s a fake. Tap it to cross it out.', hi: [11], ng: [7], ghost: [5, 7, 15, 17], pic: 'a', rule: 'a', w: 'That one could still be real. Tap the first one.' }], go: 'One left, so that’s the real quirk. Use it to finish the board.', end: 'That’s the trick. Catch the fakes, then use the real one.' },
+    { name: 'A whole puzzle', n: 6, k: 1, pool: 'abc', giv: [19], reg: '333455334455334155233110222000222000', wait: 16, lock: 1, beats: [], go: 'Put it all together. Place who you can, catch the fakes, then use the real quirk to finish.', end: '' }];
+  function lessons() { sheet(function (s) { s.appendChild(el('h2', '', 'How to play')); s.appendChild(el('p', 'soft', 'Five quick lessons, one idea at a time.')); LEARN.forEach(function (L, i) { s.appendChild(button('btn' + (i ? '' : ' go'), (i + 1) + '. ' + L.name, function () { learn(i); })); }); s.appendChild(button('btn quiet', 'Close', shut)); }); }
+  function learn(at) {
+    var L = LEARN[at], p = QS.ready({ n: L.n, k: L.k, pool: L.pool.split(''), giv: L.giv, reg: L.reg.split('').map(Number) }); p.shade = QS.shades(p);
+    start({ kind: 'learn', at: at, beat: 0, go: false, p: p, sol: QS.solve(p), st: fresh(p), title: L.name, side: 'Lesson ' + (at + 1) + ' of ' + LEARN.length }); beat(0);
   }
-  function lessonGo(n) {
-    var s = LESSON.steps[n], st = QS.blank(G.p); G.at = n;
-    LESSON.steps.slice(0, n).forEach(function (x) { if (x.a[0] === 'c') st.m[x.a[1]] = 2; if (x.a[0] === 'q') st.out[x.a[1]] = true; (x.k || []).forEach(function (c) { st.m[c] = 1; }); });
-    G.st = { m: st.m.join(''), out: Object.keys(st.out).join(''), u: [], hints: 0 }; draw({ hi: s.h, mk: s.m }); say(s.t); $('side').textContent = (n + 1) + ' of ' + LESSON.steps.length;
-    if (s.a[0] === 'e') { S.seen.lesson = 1; save(); cheer(); snd('win'); }
-    setActs([['Back', function () { if (n) lessonGo(n - 1); else home(); }], [s.a[0] === 'n' || s.a[0] === 'e' ? s.a[1] || 'Next' : 'Show me', function () { s.a[0] === 'e' ? play() : lessonGo(n + 1); }, 1]]);
+  function beat(n) {
+    var L = LEARN[G.at], b = L.beats[n]; G.beat = n; if (!b) return turn(); G.go = false; G.st.out = ''; draw(b); say(b.t);
+    setActs([['Back', function () { if (n) beat(n - 1); else if (G.at) learn(G.at - 1); else home(); }], [b.rule ? 'Show me' : 'Next', function () { if (b.rule) { snd('rule'); G.st.out = b.rule; } beat(n + 1); }, 1]]);
   }
-  function lessonTap(i) { var s = LESSON.steps[G.at]; if (s.a[0] !== 'c') return; if (s.a[1] === i) { snd('put'); return lessonGo(G.at + 1); } say(s.w || 'Not that one. Look for the outlined square with no cross in it.'); }
-  function lessonRule(q) { var s = LESSON.steps[G.at]; if (s.a[0] !== 'q') return; if (s.a[1] === q) { snd('rule'); return lessonGo(G.at + 1); } say(s.w); }
+  function turn() { var L = LEARN[G.at]; G.go = true; draw(); setActs(L.lock ? PLAYING : [['Undo', undo], ['Hint', hint, 1]]); if (L.led) guide(); else say(L.go); nudge(); }
+  /* Points at the next step, in plain words. */
+  function guide() {
+    var st = marks(G.st), h = QS.next(G.p, st), lost = G.sol.answer.filter(function (i) { return st.m[i] === 1; });
+    if (lost.length) { draw({ hi: [lost[0]] }); return say('This square’s only got a cross so far. Tap it again to make it a creature.'); }
+    if (!h) return say('Everyone’s in. Tap Lock it in to check your answer.');
+    draw(h); say(h.t === 'put' ? 'Only one square in this ' + h.u + ' is still open. Tap it twice to put a creature there.' : h.say); nudge();
+  }
+  function learnTap(i) {
+    if (!playing() || G.busy) return; if (G.p.giv.indexOf(i) >= 0) return say('That one was there from the start, so leave it where it is.');
+    var was = +G.st.m[i], v = (was + 1) % 3, right = G.sol.answer.indexOf(i) >= 0, L = LEARN[G.at], open = QS.look(G.p, marks(G.st)).open[i]; push([i, was]); set(i, v); snd(['clear', 'cross', 'put'][v]);
+    if (v === 2 && !right) return oops(i);
+    var put = draw(v === 1 && right ? { hi: [i] } : null).put.length; keepIt();
+    if (v === 1) return say(right ? put < 3 && G.at < 2 ? 'One tap is a cross. Tap it again to make it a creature.' : 'And again to make it a creature.' : open ? 'Good. A cross just means you’ve ruled that square out.' : 'That one was already crossed out for you.');
+    if (v === 2 && put === G.p.n) { if (!L.lock) return learnt(); return say('Everyone’s in! Tap Lock it in to check your answer.'); }
+    if (L.led) return guide();
+    say(v === 2 ? ['Yes! ', 'That’s it. ', 'Good one. '][put % 3] + put + ' of ' + G.p.n + ' placed.' : put + ' of ' + G.p.n + ' placed.');
+  }
+  /* A creature in the wrong spot: say why, then take it off again. */
+  function oops(i) {
+    var p = G.p, n = p.n, g = G, st = marks(G.st), v = QS.look(p, st), hit = v.put.filter(function (c) { return c !== i && p.same[c].indexOf(i) >= 0; })[0], k = v.known.filter(function (q) { return v.put.some(function (c) { return c !== i && p.ban[q][c].indexOf(i) >= 0; }); })[0], t;
+    if (hit !== undefined) t = 'There’s already one in that ' + (Math.floor(hit / n) === Math.floor(i / n) ? 'row' : hit % n === i % n ? 'column' : 'area') + '. Each one only gets one creature.';
+    else if (k) { t = 'The quirk says nobody can sit there.'; hit = v.put.filter(function (c) { return c !== i && p.ban[k][c].indexOf(i) >= 0; })[0]; }
+    else t = 'Not that one. If you’re not sure, tap Hint and it’ll show you where to look.';
+    draw({ ng: [i], hi: hit === undefined ? [] : [hit], pic: k }); say(t, true); snd('wrong'); G.busy = true;
+    setTimeout(function () { g.busy = false; if (G !== g || here !== 'play') return; g.st.u.pop(); set(i, 0); draw({ hi: hit === undefined ? [] : [hit], pic: k }); nudge(); }, 1500);
+  }
+  function learnRule(q) {
+    var b = LEARN[G.at].beats[G.beat];
+    if (b) { if (!b.rule) return; if (q !== b.rule) return say(b.w); snd('rule'); G.st.out = q; return beat(G.beat + 1); }
+    if (!playing() || G.busy) return; if (G.p.pool.length === G.p.k) return say('That’s their quirk, and it’s real. Nobody sits on the crossed squares.');
+    if (G.st.out.indexOf(q) >= 0) return say('You’ve already caught that one. It’s a fake.');
+    if (G.sol.quirks.indexOf(q) >= 0) return say('Careful, nobody’s broken that one. It could still be real.', true);
+    var st = marks(G.st), put = QS.look(G.p, st).put, sure = put.some(function (a) { return put.some(function (c) { return G.p.ban[q][a].indexOf(c) >= 0; }); }); push([q]); G.st.out += q; snd('rule');
+    var left = draw().live.length; keepIt(); say((sure ? 'Caught it! ' : 'Good guess, that’s a fake. ') + (left === G.p.k ? 'One left, so that’s the real quirk. Use it to finish.' : left + ' left, and only one’s real.'));
+  }
+  function learnt() {
+    G.go = false; G.over = true; var at = G.at, last = at === LEARN.length - 1, g = G; S.learn = Math.max(S.learn || 0, last ? 0 : at + 1); if (last) { S.seen.lesson = S.seen.learnt = 1; S.learn = 0; } save(); draw(); cheer(); snd(last ? 'rank' : 'win'); if (last) snd('win');
+    if (!last) { say(LEARN[at].end); return setActs([['Again', function () { learn(at); }], ['Next lesson', function () { learn(at + 1); }, 1]]); }
+    say('You solved it!'); setTimeout(function () { if (G !== g || here !== 'play') return; sheet(function (s) { s.appendChild(el('h2', '', 'You know how to play!')); s.appendChild(el('p', 'soft', 'Real puzzles start out like that one and get harder as you get better. For the first five, hints are free and a wrong answer won’t end it.')); s.appendChild(button('btn go', now().n ? 'Play' : 'Play my first puzzle', play)); s.appendChild(button('btn quiet', 'Home', function () { shut(); home(); })); }); }, 1150);
+  }
 
   // ---------------------------------------------------------------- talking to the ladder
   function ask(b) {
@@ -430,7 +481,7 @@
     var m = $('more'); m.textContent = ''; m.appendChild(topBar('More', home)); var t = now();
     var f = el('div', 'facts'); f.style.margin = '0 0 14px'; [[comma(t.w), 'solved'], [t.n ? Math.round(100 * t.w / t.n) + '%' : '0%', 'solve rate'], [comma(t.best), 'best rating']].forEach(function (y) { var e = el('div'); e.appendChild(el('b', 'num', y[0])); e.appendChild(document.createTextNode(y[1])); f.appendChild(e); }); m.appendChild(f);
     function line(a, b, fn) { var x = button('btn', '', fn); x.appendChild(el('span', '', a)); x.appendChild(el('span', 'soft', b || '')); m.appendChild(x); return x; }
-    line('How to play', '', lesson); line('Sound', S.sound ? 'On' : 'Off', function () { S.sound = !S.sound; save(); wake(); more(); });
+    line('How to play', 'Lessons', lessons); line('Sound', S.sound ? 'On' : 'Off', function () { S.sound = !S.sound; save(); wake(); more(); });
     if (S.session && S.me) { line('Nickname', S.me.nick, function () { nick(false); }); line('Sign out', '', function () { var s = S.session; sync().then(function () { S.session = ''; S.me = null; save(); more(); toast('Signed out. This phone keeps your puzzles.'); ask({ 'do': 'signout', session: s }).catch(function () { }); }); });
       line('Delete my account', '', function () { sheet(function (s) { s.appendChild(el('h2', '', 'Delete your account?')); s.appendChild(el('p', 'soft', 'This takes you off the ladder and deletes your results from it. It can’t be undone. What’s on this phone stays.')); s.appendChild(button('btn go', 'Keep it', shut)); s.appendChild(button('btn', 'Delete it', function () { ask({ 'do': 'delete', session: S.session }).then(function () { S.session = ''; S.me = null; save(); shut(); more(); toast('Deleted.'); }).catch(function (e) { toast(e.friendly ? e.message : 'Couldn’t reach the ladder. Try again when you have signal.'); }); })); }); });
     } else line('Sign in', 'Join the ladder', signIn);

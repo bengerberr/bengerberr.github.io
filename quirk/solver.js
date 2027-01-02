@@ -79,9 +79,9 @@ var QS = (function () {
 
     if (v.live.length > p.k) for (i = 0; i < v.put.length; i++) for (j = 0; j < i; j++) for (l = 0; l < v.live.length; l++) {
       q = v.live[l];
-      if (p.ban[q][v.put[i]].indexOf(v.put[j]) >= 0) return { t: 'clash', w: 1.2, pic: q, hi: [v.put[j], v.put[i]], mk: [], say: 'These two creatures are ' + gap(n, v.put[i], v.put[j]) + ' apart. This picture bans that, so it can’t be true. Rule it out.' };
+      if (p.ban[q][v.put[i]].indexOf(v.put[j]) >= 0) return { t: 'clash', w: 1.2, pic: q, hi: [v.put[j]], ng: [v.put[i]], ghost: p.ban[q][v.put[j]], mk: [], say: 'This quirk says nobody can sit on the marked squares, but someone is. So it’s a fake. Tap it to cross it out.' };
     }
-    for (i = 0; i < need.length; i++) if ((u = need[i]).o.length === 1) return { t: 'put', w: u.t === 'area' ? 1 : 1.4, put: u.o[0], hi: u.cells, mk: [], say: 'Only one square in this ' + u.t + ' is still open, so a creature goes there.' };
+    for (i = 0; i < need.length; i++) if ((u = need[i]).o.length === 1) return { t: 'put', w: u.t === 'area' ? 1 : 1.4, put: u.o[0], u: u.t, hi: u.cells, mk: [], say: 'Only one square in this ' + u.t + ' is still open, so a creature goes there.' };
 
     var s = lock(p, need, open, 1); if (s) return s;
 
@@ -89,11 +89,11 @@ var QS = (function () {
       for (l = 0; l < v.live.length; l++) {
         q = v.live[l]; var hit = {}; v.put.forEach(function (c) { p.ban[q][c].forEach(function (x) { hit[x] = 1; }); });
         for (i = 0; i < need.length; i++) if (need[i].o.every(function (c) { return hit[c]; }))
-          return { t: 'starve', w: 4.5, pic: q, hi: need[i].o, mk: [], from: v.put.filter(function (c) { return need[i].o.some(function (x) { return p.ban[q][c].indexOf(x) >= 0; }); }), say: 'If this picture were true, the outlined squares would all be banned and that ' + need[i].t + ' would have nowhere to go. Rule it out.' };
+          return { t: 'starve', w: 4.5, pic: q, hi: need[i].o, mk: [], from: v.put.filter(function (c) { return need[i].o.some(function (x) { return p.ban[q][c].indexOf(x) >= 0; }); }), ghost: [].concat.apply([], v.put.map(function (c) { return p.ban[q][c]; })).filter(function (x) { return p.reg[x] >= 0; }), say: 'If this quirk were real, every open square in this ' + need[i].t + ' would be banned. So it’s a fake. Tap it to cross it out.' };
       }
       var by = {}; v.live.forEach(function (q) { var h = {}; v.put.forEach(function (c) { p.ban[q][c].forEach(function (x) { h[x] = 1; }); }); for (var x in h) by[x] = (by[x] || 0) + 1; });
       var all = []; for (c = 0; c < p.size; c++) if (open[c] && by[c] > v.live.length - p.k) all.push(c);
-      if (all.length) return { t: 'common', w: 4.5, cross: all, hi: [], mk: all, say: (p.k === 1 ? 'Every picture that’s left bans ' : 'Whichever pictures are true, at least one of them bans ') + (all.length === 1 ? 'the dotted square. Cross it out.' : 'the dotted squares. Cross them out.') };
+      if (all.length) return { t: 'common', w: 4.5, cross: all, hi: [], mk: all, say: (p.k === 1 ? 'Every quirk that’s left bans ' : 'Whichever quirks are real, at least one of them bans ') + (all.length === 1 ? 'the dotted square. Cross it out.' : 'the dotted squares. Cross them out.') };
     }
     for (c = 0; c < p.size; c++) if (open[c]) {
       var gone = {}; gone[c] = 1; p.same[c].forEach(function (x) { gone[x] = 1; }); v.known.forEach(function (q) { p.ban[q][c].forEach(function (x) { gone[x] = 1; }); });
