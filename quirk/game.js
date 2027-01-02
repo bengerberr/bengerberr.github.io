@@ -74,13 +74,13 @@
   function puzzle(id, turn) { var p = QS.read(LINES[id], turn); p.shade = QS.shades(p); return p; }
   function fresh(p, more) { var b = QS.blank(p), o = { m: b.m.join(''), out: '', u: [], hints: 0 }; for (var k in more) o[k] = more[k]; return o; }
   function marks(s) { var out = {}; s.out.split('').forEach(function (q) { out[q] = true; }); return { m: s.m.split('').map(Number), out: out }; }
+  /* A quirk drawn as a little game board: a creature in the middle, and a cross on every square where another can't sit. */
   function picture(q) {
-    var d = QS.QUIRK[q], far = Math.max(3, d[1]), w = far * 2 + 1, u = 77 / w, s = '<svg viewBox="0 0 77 77" aria-hidden="true">';
-    for (var y = -far; y <= far; y++) for (var x = -far; x <= far; x++) { var X = 38.5 + x * u, Y = 38.5 + y * u, a = Math.min(Math.abs(x), Math.abs(y)), b = Math.max(Math.abs(x), Math.abs(y)), k = u * .3;
-      if (!x && !y) s += '<circle cx="38.500" cy="38.500" r="' + u * .46 + '" fill="#f5b921"/>';
-      else if (a === d[0] && b === d[1]) s += '<path d="M' + (X - k) + ' ' + (Y - k) + 'l' + 2 * k + ' ' + 2 * k + 'm0 -' + 2 * k + 'l-' + 2 * k + ' ' + 2 * k + '" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
-      else s += '<circle cx="' + X + '" cy="' + Y + '" r="1.100" fill="#6a6a74"/>'; }
-    return s + '</svg>';
+    var d = QS.QUIRK[q], far = Math.max(2, d[1]), n = far * 2 + 1, u = 100 / n, s = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#3c3c44"/>', g = '', x, y;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) { var a = Math.abs(x - far), b = Math.abs(y - far), X = x * u, Y = y * u, k = u * .27, cx = X + u / 2, cy = Y + u / 2;
+      if (Math.min(a, b) === d[0] && Math.max(a, b) === d[1]) s += '<rect x="' + X + '" y="' + Y + '" width="' + u + '" height="' + u + '" fill="#151518"/><path d="M' + (cx - k) + ' ' + (cy - k) + 'l' + 2 * k + ' ' + 2 * k + 'm0 -' + 2 * k + 'l-' + 2 * k + ' ' + 2 * k + '" stroke="#fff" stroke-width="' + Math.max(2, u * .13) + '" stroke-linecap="round"/>'; }
+    for (x = 1; x < n; x++) g += 'M' + x * u + ' 0V100M0 ' + x * u + 'H100';
+    var r = u * .41, e = r * .17; return s + '<path d="' + g + '" stroke="#64646e" stroke-width=".9" fill="none"/><circle cx="50" cy="50" r="' + r + '" fill="#f5b921"/><circle cx="' + (50 - r * .33) + '" cy="' + (50 - r * .08) + '" r="' + e + '" fill="#2a1e00"/><circle cx="' + (50 + r * .33) + '" cy="' + (50 - r * .08) + '" r="' + e + '" fill="#2a1e00"/></svg>';
   }
   function build() {
     var p = G.p, n = p.n, bd = $('bd'), qs = $('qs'); bd.textContent = ''; qs.textContent = ''; bd.className = '';
@@ -89,10 +89,10 @@
       var b = el('button'), r = p.reg[i], row = Math.floor(i / n), col = i % n; b.type = 'button'; b.style.background = r < 0 ? '#0c0c0e' : SHADE[p.shade[r]];
       if (row) { var a = p.reg[i - n] !== r; b.style.borderTopWidth = a ? '3px' : '1px'; if (!a) b.style.borderTopColor = r < 0 ? '#0c0c0e' : '#55555f'; }
       if (col) { var c = p.reg[i - 1] !== r; b.style.borderLeftWidth = c ? '3px' : '1px'; if (!c) b.style.borderLeftColor = r < 0 ? '#0c0c0e' : '#55555f'; }
-      b.onclick = function () { tap(i); }; if (r < 0) b.innerHTML = ROCK; bd.appendChild(b); G.cells.push(b);
+      b.onclick = function () { if (Date.now() - tapped > 400) tap(i); }; if (r < 0) b.innerHTML = ROCK; bd.appendChild(b); G.cells.push(b);
     })(i);
     p.pool.forEach(function (q) { var b = el('button', 'qk'); b.type = 'button'; b.innerHTML = picture(q); b.onclick = function () { rule(q); }; qs.appendChild(b); G.pics[q] = b; });
-    $('lab').textContent = p.k === 1 ? 'The secret quirk is one of these. Tap to rule one out.' : 'Two of these quirks are true. Tap to rule one out.';
+    $('lab').textContent = p.k === 1 ? 'The secret quirk is one of these. Tap to rule one out.' : 'Two of these quirks are true. Tap to rule one out.'; $('info').className = 'p' + p.pool.length;
     fit();
   }
   function fit() { if (!G || here !== 'play') return; var w = $('wrap'), s = Math.floor(Math.min(w.clientWidth, w.clientHeight)); if (s > 0) { $('bd').style.width = $('bd').style.height = s + 'px'; $('bd').style.gridAutoRows = '1fr'; $('paused').style.width = s + 'px'; } }
@@ -112,7 +112,7 @@
     p.pool.forEach(function (q) { var o = st.out[q], yes = !o && v.live.length === p.k, b = G.pics[q]; b.className = 'qk' + (o ? ' no' : '') + (ring.pic === q ? ' hi' : yes ? ' yes' : ''); b.setAttribute('aria-pressed', !!o); b.setAttribute('aria-label', 'Quirk: never ' + QS.NAME[q] + (o ? ', ruled out' : yes ? ', true' : '')); });
     return v;
   }
-  function say(t, bad) { var m = $('ms'); m.textContent = t; m.className = bad ? 'bad' : ''; }
+  function say(t, bad) { var m = $('ms'); m.textContent = t; m.className = bad ? 'bad' : ''; m.style.fontSize = ''; for (var f = 15; f > 12 && m.scrollHeight > m.clientHeight + 1; f -= .5) m.style.fontSize = f + 'px'; }
   function keepIt() { save(); }
 
   // ---------------------------------------------------------------- playing
@@ -126,12 +126,12 @@
     if (p.reg.indexOf(-1) >= 0) first('rocks', 'New: rocks. Nothing can sit on a rock, and it isn’t part of any area.');
     if (p.n === 8) first('big', 'New: a bigger board. There are 8 creatures to place.');
     if (odd) first('odd', 'New: some stranger quirks are turning up. They work the same way, just further apart.');
-    return t || (now().n < 3 ? 'Put one creature in every row, column and area. Tap once for a cross, twice for a creature.' : many(p.n, 'creature') + ' to place. Tap once for a cross, twice for a creature.');
+    return t || (now().n < 3 ? 'Put one creature in every row, column and area. Tap once for a cross, twice for a creature, or swipe to cross out a few at once.' : many(p.n, 'creature') + ' to place. Tap once for a cross, twice for a creature, or swipe for a few crosses.');
   }
   function play() {
     var t = now(), g = QR.pick(S.salt, t.n, t.r), p = puzzle(g.id, g.turn), c = S.cur;
     if (!c || c.n !== t.n || c.id !== g.id || c.turn !== g.turn || c.m.length !== p.size) c = S.cur = fresh(p, { n: t.n, id: g.id, turn: g.turn });
-    start({ kind: 'endless', p: p, st: c, sol: QS.solve(p), title: 'Puzzle ' + comma(t.n + 1), side: QR.rank(t.r).name + ' ' + comma(t.r) }); setActs(PLAYING); draw(); say(c.u.length ? 'Right where you left it.' : hello(p)); save();
+    start({ kind: 'endless', p: p, st: c, sol: QS.solve(p), title: 'Puzzle ' + comma(t.n + 1), side: QR.rank(t.r).name + ' ' + comma(t.r) }); setActs(PLAYING); draw(); say(!S.seen.swipe && (t.n || c.u.length) ? 'New: swipe across squares to cross out a few at once. Swipe along your crosses to clear them.' : c.u.length ? 'Right where you left it.' : hello(p)); S.seen.swipe = 1; save();
   }
   function daily() {
     var d = today(), g = QR.daily(d), p = puzzle(g.id, g.turn);
@@ -169,7 +169,45 @@
     var o = G.st.out, out = o.indexOf(q) >= 0; push([q]); G.st.out = out ? o.replace(q, '') : o + q; snd('rule');
     var n = draw().live.length, k = G.p.k; say(n < k ? (k === 1 ? 'You’ve ruled them all out, but one has to be true.' : 'Two of them have to be true. Tap one to bring it back.') : n === k ? (k === 1 ? 'One picture left, so that’s the quirk. The squares it bans are crossed out for you.' : 'Two left, so they’re both true. The squares they ban are crossed out for you.') : out ? 'Back in. ' + n + ' pictures left.' : 'Ruled out. ' + n + ' pictures left.'); keepIt();
   }
-  function undo() { if (!playing()) return; var u = G.st.u.pop(); G.asked = null; if (!u) return say('Nothing to undo.'); if (u.length === 1) G.st.out = G.st.out.indexOf(u[0]) >= 0 ? G.st.out.replace(u[0], '') : G.st.out + u[0]; else set(u[0], u[1]); draw(); say('Undone.'); keepIt(); }
+  /* Swiping: drag across squares to cross them all out, or start on your own crosses to clear them. Creatures, rocks and
+     squares that are already crossed out for you are left alone, and one Undo takes back the whole swipe. */
+  // Fingers and mice are read here, from press to release. The squares' own onclick is only for keyboards and screen readers.
+  var sw = null, tapped = 0;
+  function under(x, y) {
+    var b = $('bd').getBoundingClientRect(), n = G.p.n, size = (b.width - 6) / n, c = (x - b.left - 3) / size, r = (y - b.top - 3) / size;
+    if (c < 0 || r < 0 || c >= n || r >= n) return -1;
+    if (Math.abs(c % 1 - .5) > .3 && Math.abs(r % 1 - .5) > .3) return -1;      // clipping a corner on a diagonal doesn't count
+    return Math.floor(r) * n + Math.floor(c);
+  }
+  function over(i) {
+    if (i < 0 || sw.seen[i]) return; sw.seen[i] = 1; var m = +G.st.m[i];
+    if (G.p.reg[i] < 0 || m === 2 || (m === 0 && !QS.look(G.p, marks(G.st)).open[i])) return;
+    if (m === 0 && sw.to === null) sw.to = 1;
+    if (sw.to === null) { sw.wait.push(i); if (sw.wait.length > 1) { sw.to = 0; sw.wait.forEach(mark); } return; }      // two of your crosses in a row means you're clearing
+    if (m !== sw.to) mark(i);
+    function mark(k) { sw.did.push([k, +G.st.m[k]]); set(k, sw.to); snd(sw.to ? 'cross' : 'clear'); }
+  }
+  $('bd').addEventListener('pointerdown', function (e) {
+    if (sw || !G || e.button > 0) return; var b = e.target.closest('button'), i = b ? G.cells.indexOf(b) : -1; if (i < 0) return;
+    sw = { id: e.pointerId, at: i, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, seen: {}, wait: [], did: [], to: null };
+  });
+  addEventListener('pointermove', function (e) {
+    if (!sw || e.pointerId !== sw.id) return;
+    var size = $('bd').clientWidth / G.p.n, x = e.clientX, y = e.clientY, k;
+    if (!sw.on) { if (Math.hypot(x - sw.x0, y - sw.y0) < Math.max(10, size * .4)) return; sw.on = true; }      // a wobbly tap is still a tap
+    if (!playing()) return;
+    var had = sw.did.length, steps = Math.max(1, Math.ceil(Math.hypot(x - sw.x, y - sw.y) / (size / 5)));      // fast swipes skip ahead, so fill in the gaps
+    for (k = had || sw.any ? 1 : 0; k <= steps; k++) over(under(sw.x + (x - sw.x) * k / steps, sw.y + (y - sw.y) * k / steps));
+    sw.any = true; sw.x = x; sw.y = y; if (sw.did.length !== had) draw();
+  });
+  function swipeEnd(e) {
+    if (!sw || e.pointerId !== sw.id) return; var d = sw.did, to = sw.to, on = sw.on, i = sw.at; sw = null; tapped = Date.now();
+    if (!on) { if (e.type === 'pointerup') tap(i); return; }
+    if (!d.length || !playing()) return;
+    push({ s: d }); draw(); say((to ? 'Crossed out ' : 'Cleared ') + many(d.length, to ? 'square' : 'cross', to ? 'squares' : 'crosses') + '.'); keepIt();
+  }
+  addEventListener('pointerup', swipeEnd); addEventListener('pointercancel', swipeEnd);
+  function undo() { if (!playing()) return; var u = G.st.u.pop(); G.asked = null; if (!u) return say('Nothing to undo.'); if (u.s) u.s.forEach(function (x) { set(x[0], x[1]); }); else if (u.length === 1) G.st.out = G.st.out.indexOf(u[0]) >= 0 ? G.st.out.replace(u[0], '') : G.st.out + u[0]; else set(u[0], u[1]); draw(); say('Undone.'); keepIt(); }
   function hint() {
     if (!playing()) return; if (G.asked) { draw(G.asked); return say(G.asked.say); }
     var st = marks(G.st), a = G.sol.answer, h, bad = [];
@@ -207,7 +245,7 @@
         var c = el('div', 'score'), n = el('span', 'num', comma(b.r)), d = b.r - a.r; c.appendChild(n); c.appendChild(el('span', d > 0 ? 'up' : 'down', (d > 0 ? '+' : '−') + Math.abs(d))); if (st.hints && what === 'w') c.appendChild(el('span', 'soft', 'after ' + many(st.hints, 'hint'))); s.appendChild(c);
         var bar = el('div', 'bar'), i = el('i'); i.style.width = (up ? 0 : ra.part * 100) + '%'; bar.appendChild(i); s.appendChild(bar); setTimeout(function () { i.style.width = rb.part * 100 + '%'; }, 120);
         var w = el('p', 'soft', rb.name + (rb.to ? ', ' + comma(rb.to - b.r) + ' to ' + rb.next : '')); w.id = 'where'; s.appendChild(w); count(n, a.r, b.r);
-        s.appendChild(button('btn go', 'Next puzzle', play)); var r = el('div', 'row'); r.appendChild(button('btn', what === 'w' ? 'Watch the replay' : 'Show me why', replay)); if (what === 'w') r.appendChild(button('btn', 'Share', function () { share('I cracked a ' + QR.rank(QR.level(st.id)).name + ' level Quirk puzzle' + (st.hints ? ' with ' + many(st.hints, 'hint') : ' with no hints') + '. My rating’s ' + comma(b.r) + '.'); })); s.appendChild(r);
+        s.appendChild(button('btn go', 'Next puzzle', play)); s.appendChild(button('btn', what === 'w' ? 'Watch the replay' : 'Show me why', replay));
         s.appendChild(button('btn quiet', 'Home', function () { shut(); home(); }));
       });
       sync();
@@ -268,11 +306,11 @@
   var LESSON = { line: ['2000000222201122322112333666243666644356664555556', [48]], steps: [
     { t: 'Every row, every column and every outlined area gets one creature. One’s already in the corner, so its row, column and area are full. They’re crossed out for you.', h: [48], a: ['n'] },
     { t: 'Look at the long area along the bottom. All its squares are crossed out except one, so its creature has to go there. Tap it.', h: [38, 43, 44, 45, 46, 47], a: ['c', 38] },
-    { t: 'Here’s the twist. The creatures share a secret quirk: one of these pictures. The gold dot is a creature, and the crosses are squares where another can never sit.', h: [], a: ['n'] },
-    { t: 'Your two creatures are 1 row and 3 columns apart. One picture has a cross exactly that far from its dot, so it can’t be the quirk. Tap it to rule it out.', h: [38, 48], a: ['q', 'd'], w: 'Start at the gold dot. You want the picture with a cross 1 row and 3 columns away.' },
+    { t: 'Here’s the twist. The creatures share a secret quirk: one of these pictures. Each one is a bit of board with a creature in the middle, and crosses where another can never sit.', h: [], a: ['n'] },
+    { t: 'Your two creatures are 1 row and 3 columns apart. One picture has a cross exactly that far from its creature, so it can’t be the quirk. Tap it to rule it out.', h: [38, 48], a: ['q', 'd'], w: 'Start at the creature in the middle. You want the picture with a cross 1 row and 3 columns away.' },
     { t: 'This area has only one open square left. Tap it.', h: [29, 35, 36, 42], a: ['c', 29] },
-    { t: 'These two creatures are 1 row and 2 columns apart. Rule out the picture that bans that.', h: [29, 38], a: ['q', 'b'], w: 'Start at the gold dot. You want the picture with a cross 1 row and 2 columns away.' },
-    { t: 'This row has two open squares, and both touch a corner of the creature below. If the first picture were true, the row would have nowhere to go. So rule out the first picture.', h: [21, 23, 29], a: ['q', 'a'], w: 'It’s the first picture, with the four crosses right beside the gold dot.' },
+    { t: 'These two creatures are 1 row and 2 columns apart. Rule out the picture that bans that.', h: [29, 38], a: ['q', 'b'], w: 'Start at the creature in the middle. You want the picture with a cross 1 row and 2 columns away.' },
+    { t: 'This row has two open squares, and both touch a corner of the creature below. If the first picture were true, the row would have nowhere to go. So rule out the first picture.', h: [21, 23, 29], a: ['q', 'a'], w: 'It’s the first picture, with the four crosses touching the creature’s corners.' },
     { t: 'One picture left, so that’s the quirk: never two apart diagonally. Now you can use it to finish the board.', h: [], a: ['n'] },
     { t: 'This area’s two open squares are in the same column. One of them gets the creature, so nothing else in that column can. Cross out the rest of it.', h: [16, 23], m: [2, 9], a: ['n', 'Cross them out'], k: [2, 9] },
     { t: 'Same idea here. Both open squares are in one column, so cross out the other open square in it.', h: [12, 19], m: [5], a: ['n', 'Cross it out'], k: [5] },
@@ -280,7 +318,7 @@
     { t: 'The quirk just crossed out two squares in this row, because they’re two apart diagonally from your new creature. One is left. Tap it.', h: [7, 8, 9, 10, 11, 12, 13], a: ['c', 12] },
     { t: 'Only one open square in this area now. Tap it.', h: [1, 2, 3, 4, 5, 6, 11], a: ['c', 4] },
     { t: 'Last one. Tap the only open square left on the board.', h: [], a: ['c', 14], w: 'Not that one. The open square is in the first column.' },
-    { t: 'Solved! You used the creatures to find the quirk, then the quirk to place the rest. In a real puzzle, tap once for a cross and twice for a creature.', h: [], a: ['e', 'Try a real one'] }] };
+    { t: 'Solved! You used the creatures to find the quirk, then the quirk to place the rest. In a real puzzle, tap once for a cross, twice for a creature, or swipe to cross out a few at once.', h: [], a: ['e', 'Try a real one'] }] };
   function lesson() {
     var p = QS.ready({ n: 7, k: 1, pool: ['a', 'b', 'c', 'd'], giv: LESSON.line[1], reg: LESSON.line[0].split('').map(Number) }); p.shade = QS.shades(p);
     start({ kind: 'lesson', p: p, sol: QS.solve(p), st: fresh(p), title: 'How to play', at: 0 }); lessonGo(0);
